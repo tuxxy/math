@@ -1,0 +1,366 @@
+\documentclass[12pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[hmargin=1in,vmargin=0.9in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Pj}{\mathbb P}
+\newcommand{\cO}{\mathcal O}
+\newcommand{\NF}{\operatorname{NF}}
+
+\title{The last-fall degree of Semaev systems on random shared grids}
+\author{Tux Pacific\\\href{mailto:tux@entropy.xyz}{\texttt{tux@entropy.xyz}}}
+\date{}
+\hypersetup{pdftitle={The last-fall degree of Semaev systems on random shared grids},pdfauthor={Tux Pacific}}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+  \textbf{Predominantly AI-generated work}
+\end{center}
+
+\begin{abstract}
+We correct the inference of Yokoyama et al.\ (2020, Section~5.3) that the last-fall degree of the direct Semaev encoding equals the direct certificate degree whenever the latter attains $\deg S+r(N-1)$. For unsatisfiable grid systems with $\deg S\ge2$, we show that reusing intermediate equations permits a strictly smaller refutation cap in this case. An explicit example over $\F_{17}$ has direct certificate degree $12$ and last-fall degree $7$. For $r$ summands on a smooth elliptic curve of odd prime order over $\F_p$ with $p>3$ prime, a uniform shared grid of size $N=r2^{r-1}$, and an independent uniform target in $\F_p$, we prove that the last-fall degree is $\Theta(rN)$ with probability $1-O(r^{-3})$ when $N^r/(r!p)=O(1)$.
+
+Our second contribution is a cohomological coefficient test, which we use to prove the lower bound. We multiply by a leading face of the summation polynomial, reduce on the tested axes, and retain the top coefficients jointly on those axes, with the remaining variables kept as polynomial parameters. Under a degree inequality, these coefficients determine the multiplier on its prescribed input range. The proof converts the inequality into line-bundle positivity on abelian fibres. The resulting support invariant excludes an ideal consequence of degree at most $r^4$ at a derivation cap of order $rN$ on the same high-probability event.
+\end{abstract}
+
+\section{Introduction}
+
+In Sections~5.2--5.3 of \cite{yytk}, Yokoyama, Yasuda, Takahashi, and Kogure compare two degrees for the direct Semaev encoding. Set $\mathrm{Reg}=\deg S+r(N-1)$. Section~5.2 gives this upper bound for degrees in the reduced Gr\"obner basis. Invoking Assumption~11, which concerns the generic support size of summation-polynomial multipliers, they expect the top inverse coefficient to be nonzero with high probability in the unsatisfiable case. This would give direct certificate degree $e=\mathrm{Reg}$.
+
+The span $W_D$ of direct input multiples at degree $D$ records identities in the original generators. In the unsatisfiable case, $e$ is the first $D$ for which $1\in W_D$. The space $V_D$ also permits multiplication of rows produced earlier, provided the product stays within the cap. Section~5.3 of \cite{yytk} infers $1\notin V_{e-1}$. Proposition~\ref{prop:normalization} refutes this inference by deriving $1\in V_{e-1}$ whenever $e=\mathrm{Reg}$ and $\deg S\ge2$ in the grid setup of Section~\ref{sec:direct}. The example over $\F_{17}$ has direct certificate degree $12$ and last-fall degree $7$.
+
+Theorem~\ref{thm:main} analyzes the last-fall degree of the direct encoding under the following sampling law. The proof uses a cohomological coefficient test to control the reuse of intermediate equations. We take a smooth elliptic curve in short Weierstrass form over $\F_p$ with $p>3$ prime and $\#E(\F_p)$ odd and prime. We sample one uniform $N$-element subset of $\F_p$, with $N=r2^{r-1}$, and an independent uniform target in $\F_p$. When $N^r/(r!p)$ stays bounded as $r$ grows, the last-fall degree is $\Theta(rN)$ with probability $1-O(r^{-3})$. The upper bound holds on every draw. With probability $1-O(r^{-3})$ over the joint grid and target draw, Section~\ref{sec:short-element} gives a consequence of degree at most $r^4$ outside $V_{D_0-1}$. Thus for any fixed $C>0$ and sufficiently large $r$ the same consequence is missed at cap $\lfloor CN\rfloor$. On unsatisfiable draws in this event the consequence can be taken to be $1$. The full lower bound in Theorem~\ref{thm:main} is checked in Lean.
+
+Section~\ref{sec:cohomological-test} proves a coefficient-injectivity test for leading faces of the summation polynomial. Let $F$ be such a face with individual degree $d$. The multiplier is supported in $[H,N-1]$ on each of $k$ tested axes and has individual degree at most $b$ in the other $m$ variables. Multiply by $F$, reduce only on the tested axes, and retain the coefficients in $[H+d,N-1]$ jointly on those axes, keeping the full polynomial in the other variables. For every distinct grid and finite target in the stated setting, this determines the multiplier whenever $k(b+d)<m(w+1)$, where $w=N-H-d>0$ is the width of the output interval.
+
+Serre duality identifies the coefficient map with multiplication on cohomology. Its kernel is the cohomology in degree $k-1$ of the zero divisor of the multihomogenized face with the prescribed line-bundle twist. Pullback by the product abscissa map reduces the required vanishing to signed-sum divisors. The theorem of the cube identifies the degree inequality with positivity of the product-polarization coefficient in the class of the inverse bundle after a finite pullback. The inverse bundle is ample on the abelian fibres, and Mumford's vanishing theorem and Serre duality give the fibre vanishing used in the test.
+
+The coefficient test gives the support invariant of Section~\ref{sec:support-invariant}. We track a multiplier $q$ of $S$ through every allowed multiplication and reduction at the cap used for the lower bound. Every derived row admits a masked witness. On the lower-bound event, the short ideal element $R_a=\sum_i a(X_i)$ has no masked witness and hence no derivation at that cap.
+
+We considered an $O(N)$ alternative because the earliest overlap between leading monomials of multiples of two distinct inputs occurs at degree $N+(r-1)2^{r-1}$, which is of order $N$. We asked whether repeated degree falls could keep the expected last-fall degree on that scale with a constant independent of $r$ under the stated law. Theorem~\ref{thm:main} gives $\Theta(rN)$ also in expectation.
+
+Elliptic-curve index calculus collects relations by decomposing target points as sums of points from a rational factor base. The direct Semaev encoding uses one summation polynomial and the same grid equation for each abscissa \cite{semaev}. A zero of this system gives lifts over the algebraic closure. A rational relation requires the lifts to be rational points in the chosen factor base and to sum to the rational target, with signs chosen as needed. The degree bound concerns the full polynomial system on the sampled grid.
+
+We use the linear-algebra solving degree of Caminata and Gorla for a degree-compatible term order \cite[Section~1 and Theorem~3.1]{caminata-gorla}. At degree $D$ the algorithm starts with the Macaulay matrix of direct input multiples. It row-reduces and adjoins allowed monomial multiples of the resulting lower-degree rows, iterating at the same cap. The resulting row space is $V_D$. The solving degree is the least cap at which it contains the reduced Gr\"obner basis, and equals the maximum of $d_{\mathrm{LF}}$ and the largest degree in that basis. The last-fall lower bound therefore applies to this solving degree. The operation count for producing the rows and the yield of usable rational relations are separate questions.
+
+The joint probability estimate also holds when the independent target is the abscissa of a uniform nonidentity rational point, as in \cite[Section~2.1]{yytk}. Each such abscissa has exactly two rational lifts since the group has odd order. If $A$ is the set of these abscissas and $\mathcal G$ is the joint event giving the lower bound, then
+\[
+  \Pr(\mathcal G^c\mid t\in A)
+  \le \frac{\Pr(\mathcal G^c)}{\Pr(t\in A)}
+  =O(r^{-3}).
+\]
+Here $\Pr(t\in A)=|A|/p=1/2+O(p^{-1/2})$ by Hasse's bound. Sharpening the degree bounds remains open. We also ask whether analogous coefficient tests and support invariants apply to structured factor bases, encodings with auxiliary variables, or systems arising from Weil descent.
+
+\section{System and result}
+
+Let $p>3$ be prime and let $E/\F_p$ be a smooth elliptic curve given by a short Weierstrass equation. Assume $\#E(\F_p)$ is odd and prime. Put $d=2^{r-1}$ and $N=rd$. Choose one uniform $N$-element subset $B\subset\F_p$ and an independent uniform $t\in\F_p$. Set
+\[
+  g(U)=\prod_{b\in B}(U-b),\qquad S(X)=S_{r+1}(X_1,\ldots,X_r,t),\qquad
+  \mathcal F=\{S,g(X_1),\ldots,g(X_r)\}.
+\]
+The summation polynomial $S$ vanishes at a finite tuple of abscissas precisely when there are lifts to $E$ over the algebraic closure whose signed sum has abscissa $t$ \cite{semaev}. We call these tuples grid zeros when their coordinates lie in $B$. Throughout, $r$ grows and $N^r/(r!p)$ stays bounded. This implies $p=\Omega(d^r)$ since $r!\le r^r$.
+
+For a polynomial system $\mathcal F$, let $V_D$ be the least linear subspace containing the input polynomials of degree at most $D$ and closed under $f\mapsto uf$ whenever $f\in V_D$ and the literal product has total degree at most $D$. The last-fall degree $d_{\mathrm{LF}}(\mathcal F)$ is the least $D$ such that $f\in V_{\max(D,\deg f)}$ for every $f\in(\mathcal F)$ \cite{lastfall}. Write $\NF(f)$ for reduction by the monic polynomials $g(X_i)$. This preserves grid values and never increases any coordinate exponent or total degree.
+
+\begin{theorem}\label{thm:main}
+Let $K=\lfloor(r-1)/2\rfloor$ and $D_0=(K+1)(N/2-d)$. Under the stated law,
+\[
+  \Pr\!\left(d_{\mathrm{LF}}(\mathcal F)\ge D_0\right)=1-O(r^{-3}),
+  \qquad
+  d_{\mathrm{LF}}(\mathcal F)\le r(N-1)+1
+\]
+for sufficiently large $r$, with the upper bound holding on every sample. In particular $D_0\ge (r-2)N/4$ and $\mathbb E[d_{\mathrm{LF}}(\mathcal F)]=\Theta(rN)$.
+\end{theorem}
+
+The elementary upper bound is Proposition~\ref{prop:normalization} with $\deg S=N$. The top coefficient calculation in Section~\ref{sec:cohomological-test} shows that the highest homogeneous parts generate
+\[
+  \left(\prod_i X_i^d,X_1^N,\ldots,X_r^N\right).
+\]
+A surviving monomial has all exponents at most $N-1$ and at least one exponent at most $d-1$. Its largest possible degree is $(r-1)(N-1)+d-1$, so the degree of regularity is $(r-1)(N-1)+d$. Salizzoni's bound gives the sharper deterministic estimate $d_{\mathrm{LF}}(\mathcal F)\le(r-1)(N-1)+d+1$ \cite[Corollary~3.11]{salizzoni}.
+
+\section{Direct certificates and degree falls}
+\label{sec:direct}
+
+Write $J=(g(X_1),\ldots,g(X_r))$ for the grid ideal. For now allow arbitrary $N\ge2$, $r\ge2$, and a nonzero polynomial $S$. For $D\ge0$, put
+\[
+  W_D=\operatorname{span}_{\F_p}
+     \{X^\alpha f\mid f\in\mathcal F,\ \deg(X^\alpha f)\le D\}.
+\]
+This is the row space of the degree-$D$ Macaulay matrix before adjoining multiples of derived rows. We have $W_D\subseteq V_D$. The defining closure of $V_D$ allows a linear combination of rows to be multiplied after cancellation has lowered its degree, as long as the new product has degree at most $D$.
+
+Suppose the system is unsatisfiable, so $S$ is nonzero on $B^r$. Let $T$ be the normal interpolant of $1/S$ on the grid. A direct certificate is an identity
+\[
+  1=AS+\sum_{i=1}^{r} A_i g(X_i).
+\]
+Its degree is the largest degree of a product on the right. The minimum of these degrees is $e=\min\{D\mid 1\in W_D\}$. It is also the least exponent $e$ for which the homogenizing variable to the power $e$ belongs to the ideal generated by the homogenized inputs. Reducing the identity by the grid equations gives $\NF(A)=T$, hence $\deg(AS)\ge\deg S+\deg T$. For the reverse inequality, take $A=T$ and divide $1-TS$ by the monic grid equations. Thus $e=\deg S+\deg T$. In particular, $e=\deg S+r(N-1)$ exactly when the coefficient of $\prod_i X_i^{N-1}$ in $T$ is nonzero. Yokoyama et al. state the expectation of high-probability nonvanishing for this coefficient in \cite[Section~5.2]{yytk}, invoking their support-size Assumption~11.
+
+For an unsatisfiable system, $d_{\mathrm{LF}}(\mathcal F)=\min\{D\mid 1\in V_D\}$. Indeed, once $1$ is available, multiplication by any polynomial is legal at the larger of its degree and the cap for $1$.
+
+\begin{proposition}\label{prop:normalization}
+For these grid equations and any nonzero $S$, the last-fall degree is at most
+\[
+  C_{\mathrm{grid}}=\max\{\deg S,N,r(N-1)+1\}.
+\]
+\end{proposition}
+
+\begin{proof}
+Normal forms have degree at most $r(N-1)$. Monic grid division of any derived row of degree at most $D$, with $D\ge N$, is legal at cap $D$. Each subtraction uses a monomial multiple of a grid equation whose degree is at most that of the row being reduced.
+
+Start with $\NF(S)$. To derive $\NF(MS)$ for any monomial $M$, multiply by the variables in $M$ one at a time, reducing by the grid equations after each multiplication. Each product before reduction has degree at most $r(N-1)+1$. Linear combinations then give $\NF(qS)$ at cap $C_{\mathrm{grid}}$ for every polynomial $q$. For $f\in(S,J)$ choose $q$ with $f-qS\in J$. The difference $f-\NF(qS)$ belongs to $J$. Monic division expresses it in the grid equations within cap $\max\{C_{\mathrm{grid}},\deg f\}$. Adding the two derived rows gives $f$ at this cap.
+\end{proof}
+
+If $e=\deg S+r(N-1)$ and $\deg S\ge2$, all three terms in $C_{\mathrm{grid}}$ are at most $e-1$. Proposition~\ref{prop:normalization} therefore gives $1\in V_{C_{\mathrm{grid}}}\subseteq V_{e-1}$. At this same cap $1\notin W_{e-1}$ by the definition of $e$. Thus the inference $1\notin V_{e-1}$ in \cite[Section~5.3]{yytk} fails in the maximal-certificate case.
+
+\subsection{A Semaev instance over \texorpdfstring{$\F_{17}$}{F17}}
+\label{sec:example}
+
+Take $E\colon y^2=x^3+2x+2$ over $\F_{17}$, with $\#E(\F_{17})=19$, and let $t=0$, the abscissa of $(0,6)$. This example uses the general grid setup of this section with $r=2$, $N=5$, and $B=\{0,1,2,3,5\}$. Write $x,y$ for the two input variables, $s=x+y$, and $v=xy$. Then
+\[
+  S=(v-2)^2-8s,\qquad g(U)=U(U-1)(U-2)(U-3)(U-5).
+\]
+All $25$ values of $S$ on $B^2$ are nonzero. The top coefficient of the normal inverse is
+\[
+  [x^4y^4]T
+   =\sum_{a,b\in B}\frac{1}{S(a,b)g'(a)g'(b)}
+   =6\quad\text{in }\F_{17}.
+\]
+In the listed order of $B$, the values of $1/g'(a)$ are $4,2,3,7,1$ and the five contributions to the sum, grouped by $a$, are $1,6,4,4,8$. It follows that the direct certificate degree is $4+8=12$.
+
+Give $s,v$ weights $1,2$ to bound the literal total degree in $x,y$. The intermediate rows are the following polynomials over $\F_{17}$.
+\begin{align*}
+ P &= s^5+6s^4-5s^3v+7s^3-7s^2v-4s^2-sv+4s+3,\\
+ Q &= -s^4v-6s^3v-2s^3-8s^2v-8s^2-2sv-7s+6v-7,\\
+ R &= 2s^4+s^3v-6s^3+s^2+7sv+5s-5v,\\
+ U &= s^3+5s^2+3sv-8s-8v+8.
+\end{align*}
+Each step below is a polynomial identity in $\F_{17}[x,y]$. Derive the new row by subtracting the displayed multiple of $S$ from the right-hand side.
+\begin{align*}
+ P+(5s-5)S &= g(x)+g(y),\\
+ Q+(4s^2+s-2v+6)S &= -y g(x)-x g(y),\\
+ R+(-3s^3+6s^2-4s)S &= 4vP+4sQ,\\
+ U+(5s^3-5s^2+s-4)S &= (-7-7s+8v)P+3(1+s)Q+(-5s^2+s-6v)R,\\
+ 1+(-8s^3-2s^2+5s-5)S &= -3(1+2s+v)P-(1+2s)Q+(s^2-6s-6v)R\\
+   &\qquad +(4s^3+3s^2-2sv-2s-2v)U .
+\end{align*}
+The rows $P,Q,R,U$ have weights $5,6,5,3$, respectively. Each multiplier of $S$ has weight at most $3$. All the displayed products have literal total degree at most $7$, so the identities give a derivation of $1$ in $V_7$.
+
+At cap $6$, the leading monomials $x^2y^2,x^5,y^5$ of the inputs have pairwise least common multiples of degrees $7,7,10$. Thus the monomial multiples of the inputs of degree at most $6$ have distinct leading monomials in any degree-compatible term order. A linear combination of these multiples has degree equal to the largest degree among those with nonzero coefficients. Any multiplier allowed for the combination therefore gives allowed products for its summands. Their span is already closed under multiplication at cap $6$ and excludes $1$. Since deriving $1$ suffices to derive any polynomial at the larger of its degree and the refutation cap, the last-fall degree is exactly $7$.
+
+\section{The cohomological coefficient test}
+\label{sec:cohomological-test}
+
+We reduce injectivity to cohomology vanishing on signed-sum divisors, with \eqref{eq:ineq} expressing positivity of the coefficient of the product polarization.
+
+Return to the setting of Theorem~\ref{thm:main}. For $j\ge4$, use the resultant recursion with $X$ in the ternary factor,
+\[
+ S_j(X,Y,\underline Z)
+   =\operatorname{Res}_U\!\bigl(S_3(X,Y,U),S_{j-1}(\underline Z,U)\bigr),
+\]
+where $\underline Z$ has $j-2$ entries. The two degrees in $U$ are $2$ and $e_j=2^{j-3}$. The resultant is homogeneous of degree $e_j$ in the coefficients of the first factor. Those coefficients have degree at most $2$ in $X$, so the coefficient of $X^{2e_j}$ is obtained by taking the $X^2$ coefficient in every factor from that coefficient group. This gives
+\[
+ [X^{2e_j}]S_j
+   =\operatorname{Res}_U\!\bigl((Y-U)^2,S_{j-1}(\underline Z,U)\bigr)
+   =S_{j-1}(\underline Z,Y)^2.
+\]
+Here $[X^2]S_3(X,Y,U)=(Y-U)^2$, and the last equality evaluates the second polynomial at the double root of the monic first factor. The recursion holds before specialization at the finite target. The degree bound also holds in the target variable by symmetry. Each successive top-coefficient operation squares the lower-arity polynomial, with the existing power carried along. Iterating to $S_3(X,Y,t)$, whose $X^2Y^2$ coefficient is $1$, proves that $S$ has individual input degree $d$, coefficient $1$ at $\prod_i X_i^d$, and total input degree $N$. A leading face with at least two inputs left is a positive power of the lower-arity summation polynomial and still has coefficient $1$ at the product of the degree-$d$ monomials on its remaining axes.
+
+Keep $k\ge1$ variables for testing and $m\ge1$ further variables as polynomial parameters. Let $F$ be the leading face of $S$ on the $k+m$ remaining variables, as above. Reduce on the first $k$ axes only. For an integer $0\le H<N-d$, the input coefficients on each tested axis are supported in $[H,N-1]$. Test the output coefficients in $[H+d,N-1]$ on every one of the $k$ axes, retaining the entire polynomial in the other variables. Set $w=N-H-d$.
+
+\begin{lemma}\label{lem:test}
+On inputs of individual degree at most $b$ in the remaining $m$ variables, the coefficient test is injective if
+\begin{equation}\label{eq:ineq}
+  k(b+d)<m(w+1).
+\end{equation}
+This holds for every distinct grid and every finite target.
+\end{lemma}
+
+\begin{proof}
+On a tested axis let $\tau(f)$ be the coefficient of $X^{N-1}$ in its univariate grid remainder. For the interval $[H',N-1]$, pair a remainder $f$ with $X^j$ by $\tau(fX^j)$ for $0\le j\le N-H'-1$. A monomial below $H'$ gives zero because its product has degree below $N-1$. On the interval the pairing matrix is antitriangular with ones on the antidiagonal, where the two exponents sum to $N-1$. The pairing identifies coefficients in $[H',N-1]$ with the dual of the polynomials of degree at most $N-H'-1$. Homogenizing the test polynomials on $\Pj^1$, the input interval $[H,N-1]$ therefore gives $H^0(\Pj^1,\cO(w+d-1))^\vee$, and the output interval $[H+d,N-1]$ gives $H^0(\Pj^1,\cO(w-1))^\vee$.
+
+Tensor the pairings over the $k$ tested axes and extend them linearly over the exterior polynomial ring. Write $\rho$ for reduction on those axes and $[f]$ for the class of $f$ in their grid algebra with exterior coefficients. For each test polynomial $h$ of individual tested degree at most $w-1$,
+\[
+  \bigl\langle \rho(Fq),h\bigr\rangle
+  =(\tau_1\otimes\cdots\otimes\tau_k)\bigl([Fq][h]\bigr)
+  =(\tau_1\otimes\cdots\otimes\tau_k)\bigl([q][Fh]\bigr)
+  =\bigl\langle q,Fh\bigr\rangle .
+\]
+The individual tested degrees of $Fh$ are at most $w+d-1$. Thus on each tested factor a term of $F$ acts by the dual of multiplication between the indicated spaces of test polynomials. On the exterior factors it acts by ordinary multiplication, from individual degree at most $b$ to individual degree at most $b+d$.
+
+Work over an algebraic closure. Let $X=(\Pj^1)^{k+m}$ and let $Z$ be the zero divisor of the multihomogenization $F^{\mathrm h}$ of degree $d$ on each factor. In line-bundle notation write the repeated angular degree first and the repeated exterior degree second. Set $A=w+1$ and $B'=b+d$. The divisor sequence is
+\[
+  0\longrightarrow \cO_X(-A-d,b)
+    \xrightarrow{\ \cdot F^{\mathrm h}\ } \cO_X(-A,B')
+    \longrightarrow \cO_Z(-A,B')\longrightarrow 0.
+\]
+The first two terms have cohomology concentrated in degree $k$ by the projective-line formula and K\"unneth. On a tested factor Serre duality identifies $H^1(\cO(-A-d))$ and $H^1(\cO(-A))$ with the duals of $H^0(\cO(w+d-1))$ and $H^0(\cO(w-1))$, respectively, using $\omega_{\Pj^1}=\cO(-2)$. Naturality makes the map on $H^1$ dual to multiplication on $H^0$ in the opposite direction. The exterior factors use $H^0$ and ordinary multiplication by the homogenized exterior monomials. Applying these identifications to each monomial of $F$ and summing gives the grid-pairing identity above. The long exact sequence identifies the kernel with $H^{k-1}(Z,\cO_Z(-A,B'))$ \cite{stacks}.
+
+Pull back by the product abscissa map $E^{k+m}\to X$. It is finite flat of degree $2^{k+m}$, so normalized trace splits the unit map after base change to $Z$. By finiteness and the projection formula, it suffices to show the cohomology vanishes on the pulled-back divisor $Z'$. If $Q$ is a lift of $t$, the support of $Z'$ consists of the divisors
+\[
+  D_{\varepsilon}=\left\{(P_i)\in E^{k+m}\ \middle|\ \sum_i\varepsilon_i P_i=Q\right\},
+  \qquad \varepsilon_i\in\{1,-1\}.
+\]
+On the finite locus this follows from the signed-sum condition \cite[Proposition~2.1]{kosters-yeo}. Each $D_\varepsilon$ is a translate of the kernel of a signed sum and is isomorphic to $E^{k+m-1}$. Its coordinate projections are surjective, so it meets the finite locus densely. On the infinity hyperplane of axis $i$, restriction of the homogenized equation retains precisely the coefficient $[X_i^d]F$, homogenized in the other axes and multiplied by the $d$-th power of the nonvanishing numerator coordinate on axis $i$. That coefficient is nonzero since it contains the product of the degree-$d$ monomials on the other axes with coefficient $1$. Thus $Z$ contains no infinity hyperplane. The pulled-back equation is a nonzero Cartier equation on the smooth product, so each component of $Z'$ has codimension one. A component lying over an infinity hyperplane would map onto it, since the abscissa map is finite and preserves the dimension of its image. This would force $Z$ to contain that hyperplane. The finite-locus description therefore accounts for every component of $Z'$. A component can occur with multiplicity, and each is nef since its line bundle is the pullback of a point divisor on $E$.
+
+On the smooth ambient product, $Z'$ is the sum of its prime divisors with their multiplicities. Add these components one at a time, repeating them according to multiplicity. When a component $D$ is added to a divisor $Z_0$, the kernel of $\cO_{Z_0+D}\to\cO_{Z_0}$ is $\cO_D(-Z_0)$. Hence it suffices to prove vanishing on each component $D$ for the restricted line bundle twisted by $-Z_0$.
+
+Translate and change coordinate signs to write $D$ as
+\[
+  \sum_{i=1}^k P_i+\sum_{j=1}^m Q_j=O.
+\]
+These operations preserve the numerical classes of the coordinate line bundles used below. The map $\pi\colon D\to E^{m-1}$ sending $(P,Q)$ to $(Q_j-Q_m)_{j<m}$ has a section. Given $(W_j)_{j<m}$, set $Q_j=W_j$, $Q_m=O$, $P_1=-\sum_{j<m}W_j$, and the remaining $P_i=O$. Its kernel $V$ has all exterior coordinates equal, and solving the signed-sum equation for $P_1$ identifies $V$ with $E^k$. Thus $D$ is a product over the base $E^{m-1}$ and every fibre is a translate of $V$.
+
+The map $E^k\to V$ with coordinates
+\[
+  ([m]U_1,\ldots,[m]U_k,-\Sigma U,-\Sigma U,\ldots,-\Sigma U),
+  \qquad \Sigma U=\sum_{i=1}^k U_i,
+\]
+is finite and surjective, since it is proper with finite fibres and $V$ is irreducible of dimension $k$. Finiteness of the fibres follows by projecting to the first $k$ factors, where the map is coordinatewise multiplication by $m$. There are $m$ identical exterior coordinates. Write $L_0=\cO_E(O)$ and $P=\sum_i\operatorname{pr}_i^*L_0$ in additive notation for numerical classes on $E^k$. The abscissa map pulls $\cO_{\Pj^1}(1)$ back to $\cO_E(2O)$, and $[m]^*L_0$ has class $m^2 L_0$. The inverse of the untwisted restricted bundle therefore pulls back to
+\[
+  2m^2 A P - 2mB'\Sigma^*L_0
+  =2m(mA-kB')P+2mB'\sum_{i<j}(\operatorname{pr}_i-\operatorname{pr}_j)^*L_0.
+\]
+The equality is the theorem of the cube for the symmetric line bundle $L_0$. The first coefficient is positive by \eqref{eq:ineq}. The product polarization $P$ is ample and the remaining summands are nef. The twist by $-Z_0$ adds nef classes to the inverse. Thus the bundle is anti-ample on every fibre of $\pi$, since ampleness is invariant under numerical equivalence and descends under finite surjective pullback \cite[Tag~0B5V]{stacks}.
+
+Let $\mathcal L$ denote the twisted line bundle on $D$. Its cohomology on a fibre is concentrated in degree $k$. Vanishing below $k$ follows by Serre duality, using the trivial canonical bundle of the abelian fibre and Mumford's vanishing theorem for its ample inverse \cite[Theorem~2.2.2]{abelian}. Vanishing above $k$ follows from the fibre dimension. The projection $\pi$ is proper and flat, and $\mathcal L$ is flat over the base. Hence $R\pi_*\mathcal L$ is perfect, with derived fibres given by this fibre cohomology. It is therefore concentrated in degree $k$ \cite[Tags~07VK and~0BDK]{stacks}. Leray gives $H^{k-1}(D,\mathcal L)=0$. The component filtration and split pullback give the vanishing on $Z$ and prove injectivity. The linear-map assertion descends to the original field.
+\end{proof}
+
+\section{The support invariant}
+\label{sec:support-invariant}
+
+Set $m=r-K-1$, $C=N/2-2d$, and $H=C+1$. Call an exponent high if it is at least $H$. Call a polynomial masked if every monomial has at most $K$ high exponents.
+
+\begin{lemma}\label{lem:mask}
+If a normal masked polynomial $q$ satisfies $\deg\NF(Sq)<D_0$, then every term of $q$ has at most $K$ exponents at least $C$.
+\end{lemma}
+
+\begin{proof}
+Among terms with at least $K+1$ exponents at least $C$, choose one with the largest possible number $k$ of high exponents. Select $K+1$ slots containing these $k$ highs and another $K+1-k$ exponents equal to $C$. Test the coefficients of the source row with output exponents at least $H+d$ on the first $k$ slots and exactly $C+d$ on the other selected slots. Leave the remaining $m$ variables free.
+
+A contributing term of $q$ must have a high exponent at each of the first $k$ slots and exponent at least $C$ at each of the other selected slots. An additional high anywhere would contradict maximality. In particular the other selected inputs equal $C$, and every exterior input exponent is at most $C$. Since $C+d<N$, these axes have no reductions. The exponents equal to $C+d$ force the degree-$d$ source coefficient in their slots. Thus the test is exactly the coefficient test of Lemma~\ref{lem:test} on the corresponding face and a nonzero block of $q$.
+
+These outputs have degree at least $(K+1)(C+d)=D_0$, so the entire test vanishes. For $k\ge1$, we have $k\le K\le m$ and
+\[
+  C+d=N/2-d,\qquad w+1=N/2+d,
+\]
+which give \eqref{eq:ineq} with $b=C$. This contradicts injectivity. For $k=0$, the test is just a nonzero exterior polynomial multiplied by a nonzero leading face, with no grid reductions. Its vanishing is again impossible.
+\end{proof}
+
+In a derivation with cap $D_0-1$, track a normal $q$ such that the current row has normal form $\NF(Sq)$. Start with $q=1$ for $S$ and $q=0$ for the grid equations. Addition acts linearly. A coordinate product applies the same coordinate multiplication and reduction to $q$. Any legal literal multiplier can be expanded into monomials and then coordinate factors at the same cap, since total degree is additive for products of nonzero polynomials. Lemma~\ref{lem:mask} gives at most $K$ exponents at least $C$ before each step. A coordinate product raises exponents by at most one, and reduction can only lower them, so the next witness is masked. Every derived row therefore has a masked witness.
+
+\section{A short ideal element with no masked witness}
+\label{sec:short-element}
+
+Put $u=r^4$, $b_0=u+1$, $n=N-rb_0$, and $\ell=K+1$. Fix $\ell$ tested axes. Order the sampled grid uniformly at random and designate $b_0$ disjoint ordered blocks of $r$ labels. The remaining $n$ labels are reserves. For the test of a block, fix each untested coordinate at its own label in the block. In each tested coordinate take the reserves and that coordinate's own label as nodes. The tensor of the top Lagrange coefficient functionals on the $n+1$ nodes kills every masked monomial. At least one tested exponent is below $H\le n$ for large $r$.
+
+For a univariate polynomial $a$ of degree at most $u$, write $R_a=\sum_i a(X_i)$. On the event that $S$ is nonzero at every test tuple, a masked witness of $R_a$ forces the $b_0$ readouts of $R_a/S$ to vanish. These are linear equations on the $u+1$ coefficients of $a$. Clear each row by multiplying by all source values on its test grid and by a Vandermonde for each tested coordinate. In the summand indexed by a test tuple, omit its own source value from the product. Each univariate Lagrange denominator divides the Vandermonde on its nodes, so the cleared row is polynomial in the labels and target.
+
+\begin{lemma}\label{lem:read}
+With failure $2^{-\Omega(r^2)}$, the cleared matrix is invertible and no test tuple is a source zero. On this event $R_a$ has no masked witness for any nonzero $a$ of degree at most $u$.
+\end{lemma}
+
+\begin{proof}
+Take $r$ large enough that $p>r$, which follows from $p=\Omega(d^r)$. To certify a nonzero determinant, let $\kappa=\overline{\F}_p$, let $L=\kappa(E)$, and take $T\in E(L)$ to be the generic point, with target abscissa $t=x(T)$. The fixed-sum variety over $L$ is
+\[
+  Y_T=\{(P_1,\ldots,P_r)\in E_L^r:\textstyle\sum_i P_i=T\}
+    \simeq E_L^{r-1}.
+\]
+The isomorphism forgets the last point, which is determined by the sum. Our parameter space is $Y_T^{b_0}\times_L E_L^n$. Its $b_0$ factors $Y_T$ give independent blocks over the same target field, and the last $n$ factors give independent reserves. This space is geometrically integral. On the open where the point coordinates are finite, take their abscissas as the labels.
+
+A zero test tuple gives a signed count vector with group sum $\pm T$. In block $h$, substitute $P_{h,r}=T-\sum_{i<r}P_{h,i}$. An identity at the generic point of the parameter space must then have zero coefficient at every independent point. Otherwise, varying that point gives a nonconstant integer multiplication map on $E$. The reserve counts are therefore zero, and the signed counts in block $h$ all equal one integer $c_h$. The resulting identity is $(\sum_h c_h)T=\pm T$. The generic point is killed by no nonzero integer, so $\sum_h c_h=\pm1$. As a tuple has $r$ positions, its signed counts satisfy
+\[
+  r\sum_h |c_h|\le r .
+\]
+Exactly one block has count $\pm1$. Its $r$ labels each occur once, which exhausts the positions and excludes cancelling occurrences. The label maps to $E$ are pairwise distinct up to sign at the generic point. The free coordinates belong to distinct factors, and each dependent last point has coefficients $-1$ on the free coordinates of its own block. Comparing these coefficients and the coefficient of $T$ excludes equalities up to sign between different label maps. Their generic abscissas are therefore distinct. In the test grid for block $h$, a block label is allowed only in its own coordinate and only if it belongs to $h$. The only ordered tuple giving the whole block is its designated tuple, which does give a zero since its sum is $T$.
+
+All coordinate poles, equal-label conditions, and zeros at the other test tuples can now be excluded on one nonempty open of the parameter space. There are finitely many such conditions for fixed $r$. Each is closed after restricting to the open of finite point coordinates and misses the generic point by the preceding argument. On this open the row with denominators cleared retains only its designated summand. Its scalar factor is the relevant product of Vandermondes and Lagrange weights, times the product of the source values at the other test tuples. All these factors are nonzero there. The remaining functional is
+\[
+   \lambda_{(P_i)}(a)=\sum_{i=1}^r a(x(P_i)).
+\]
+
+The block functionals span the dual of the degree-$\le u$ polynomial space. To see this, work over an algebraic closure of $L$ and let $a$ be in their common kernel on a dense open of $Y_T$. Then $\lambda_{(P_i)}(a)$ vanishes as a rational function on $Y_T$. Fix $P_2,\ldots,P_{r-1}$ generically and vary $P_1$, with $P_r$ still determined by the sum. At $P_1=O$ the dependent point $P_r$ is generically finite. If $a$ is nonconstant, the summand $a(x(P_1))$ has a pole of order $2\deg a$ there, and all other summands are regular. If $a$ is constant, the sum is $r a$, so the only constant in the kernel is zero because $p>r$. Thus the common kernel is zero. One can choose $b_0=u+1$ independent rows from the evaluations on the open of finite points, since every proper span has a nonzero annihilator. The row determinant is therefore a nonzero rational function on the independent product $Y_T^{b_0}$. Its nonvanishing open meets the open already imposed on $Y_T^{b_0}\times_L E_L^n$ by geometric integrality. The cleared determinant is nonzero on the intersection, proving that it was a nonzero polynomial in the original labels and target.
+
+Each cleared entry has parameter degree at most
+\[
+  (N+d)(n+1)^\ell+\ell N^2+u.
+\]
+The determinant has degree at most $b_0$ times this quantity. A nonzero polynomial of degree $\delta$ in the ordered labels and target vanishes under the sampling law with probability at most $\delta/(p-N+1)$. This follows by induction using the leading coefficient in the last variable and the fact that its conditional sampling set has at least $p-N+1$ elements. For a fixed test tuple, the specialization of $S$ in the target is nonzero. Its zeros over the algebraic closure are among the finitely many abscissas of signed sums of lifts of the tuple, also when labels repeat. Since the target degree is at most $d$, some test tuple is a source zero with probability at most $d b_0(n+1)^\ell/p$. Since $\ell\le(r+1)/2$, $p=\Omega(d^r)$ and $b_0$ is polynomial in $r$, both failure bounds are $2^{-\Omega(r^2)}$.
+\end{proof}
+
+\begin{lemma}\label{lem:size}
+The expected number of grid labels that occur in any solution is $O(r)$.
+\end{lemma}
+
+\begin{proof}
+Consider a solution multiset with $j$ distinct labels of multiplicities $m_1,\ldots,m_j$. The possible magnitudes of the signed coefficients at these labels number at most $\prod_i 2^{m_i-1}=2^{r-j}$. Absorb their signs into the point lifts. Each lift belongs to the rational group or its Frobenius anti-invariant counterpart. The groups meet only at the identity since the rational group has odd order. Both have size at most $L=p+1+2\sqrt p$ by the Hasse bound for the curve and its quadratic twist \cite{silverman}.
+
+For a fixed magnitude vector, count the ordered $j$ labels together with the target. If all active points are in one group, the target is determined by their sum. Counting at most $p$ choices for each inactive label gives a total of at most $2L^j$ choices. With both types present, the sum in the group opposite the target lies in the intersection and therefore vanishes. Choose one active slot in that group. Once the other active lifts have been chosen, its lift solves a multiplication equation with nonzero coefficient at most $r$, whose fibre has at most $r^2$ points. Summing type choices and the choice of the cancelling group gives at most $2^{j+1}r^2L^{j-1}$ choices. A zero magnitude vector cannot give an affine target. Divide by $(p)_j p$, where $(p)_j=p(p-1)\cdots(p-j+1)$. The estimates $L^j/(p)_j=1+o(1)$ and $2^{r+1}r^2/L=o(1)$ give a uniform $O(1/p)$ probability bound for $j\le r$.
+
+The expected number of solution multisets is therefore at most
+\[
+  O(1/p)\sum_{j=1}^r\binom{r-1}{j-1}\frac{N^j}{j!}\,2^{r-j}
+  \ \le\ O\!\left(\frac{N^r}{r!p}\right)(1+2r/N)^{r-1}=O(1).
+\]
+Here we use ordered multiplicity profiles and divide by $j!$ for the orders of the distinct labels. A solution uses at most $r$ labels, so the expected number of labels in the solution projection is $O(r)$.
+\end{proof}
+
+Let $a$ be the monic polynomial with roots all labels in the solution projection, taking $a=1$ for the empty projection. Lemma~\ref{lem:size} and Markov's inequality give $\deg a\le u$ with failure $O(r^{-3})$. The split grid algebra is a product of copies of $\F_p$ indexed by $B^r$. Its ideal generated by $S$ consists of functions zero at source zeros. Thus $R_a$ belongs to $(\mathcal F)$. It has degree at most $u<D_0-1$ for large $r$. On the event of Lemma~\ref{lem:read} it has no masked witness and hence no derivation at cap $D_0-1$. The probability bound holds for the unordered sample because the conclusion is independent of the grid order. Since $K+1\ge r/2$ and $d=N/r$, we have $D_0\ge(r-2)N/4$. For an unsatisfiable system $R_a=r$, so the same obstruction excludes $1$.
+
+\begin{samepage}
+\section{Conclusion}
+
+We correct the step in \cite[Section~5.3]{yytk} from maximal direct certificate degree to last-fall degree. Proposition~\ref{prop:normalization} gives a refutation below the direct certificate degree when that degree is maximal and $\deg S\ge2$. Theorem~\ref{thm:main} recovers the order of growth predicted by Yokoyama et al.\ under our sampling law, using the cohomological coefficient test to prove a lower bound that allows reuse.
+
+Under the joint sampling law, any fixed degree cap $\lfloor CN\rfloor$ with $C>0$ misses an ideal consequence of degree at most $r^4$ with probability $1-O(r^{-3})$ as $r$ grows. The support invariant gives this obstruction for derivations that reuse intermediate equations. On unsatisfiable draws in the lower-bound event, the missed consequence can be taken to be $1$. In particular, the joint probability that the system is unsatisfiable and $1\in V_{\lfloor CN\rfloor}$ is $O(r^{-3})$.
+
+We track masked witnesses through the derivation with the support invariant and exhibit an ideal element $R_a=\sum_i a(X_i)$ with no masked witness on the event used for the lower bound. The cohomological coefficient test reduces injectivity to line-bundle positivity on abelian fibres. The theorem of the cube identifies \eqref{eq:ineq} with positivity of the coefficient of the product polarization, and Mumford's vanishing theorem gives the required fibre vanishing. We ask whether comparable tests and support invariants exist for structured factor bases, encodings with auxiliary variables, or other summation-polynomial systems.
+
+The theorem concerns a large-field asymptotic regime. The grid size $N=r2^{r-1}$ grows exponentially in $r$, and bounded density requires $p=\Omega(2^{r(r-1)})$. At balanced density $p\asymp N^r/r!$, write $M(D)=\binom{D+r}{r}$ for the dense monomial column count. For $D_1=\Theta(N)$ and $D_2=\Theta(rN)$,
+\[
+  \log M(D)=r\log D-\log(r!)+O(r^2/D)
+ \quad\Longrightarrow\quad
+  \log\frac{M(D_2)}{M(D_1)}=r\log r+O(r).
+\]
+Since $\log p=\Theta(r^2)$, both scales have $M(D)=p^{1+o(1)}$ columns, with a ratio $\exp(r\log r+O(r))$ between them. The count describes the dense representation. The number and structure of the rows, the operations used to process them, and the frequency of usable rational relations determine the cost of relation collection.
+
+\end{samepage}
+
+\newpage
+\begin{samepage}
+\paragraph{Lean companion.}
+The \href{https://github.com/tuxxy/math/tree/main/algebraic-complexity/semaev-last-fall}{repository} contains the source files and build instructions.
+
+The formal theorem \href{https://github.com/tuxxy/math/blob/main/algebraic-complexity/semaev-last-fall/lean/external/SemaevStacksFullLowerBound.lean\#L18}{\nolinkurl{paperSemaevLowerBound_failure_le_prime}} checks the full lower bound in Theorem~\ref{thm:main}, including the coefficient test used there, the determinant specialization, and the sampling estimates. Under the stated joint law, for $r\ge96$ and an integer bound $N^r/(r!p)\le C_{\mathrm{dens}}\le r$, it gives
+\[
+  \Pr\!\left(d_{\mathrm{LF}}(\mathcal F)<D_0\right)
+    \le \frac{2+12C_{\mathrm{dens}}}{r^3}.
+\]
+The formal proof of signed-component vanishing uses integral diagonalization with determinant prime to the characteristic, K\"unneth, and normalized trace. Lean's axiom audit reports only \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+
+\texttt{SemaevExample.lean} checks the five refutation identities and their literal degree bounds at cap $7$, as well as the curve point count, grid nonvanishing, and the inverse-coefficient sum. The exclusion at cap $6$ is proved in Section~\ref{sec:example}.
+
+\paragraph{Acknowledgment.}
+This result was found with assistance from ChatGPT 6.2 Sol on Ultra.
+We used generative AI to develop proofs, construct and check the finite example, produce the Lean formalization, and draft and review the manuscript.
+
+\end{samepage}
+
+\clearpage
+\begin{thebibliography}{9}
+\bibitem{semaev} I. Semaev. \emph{Summation polynomials and the discrete logarithm problem on elliptic curves}. Cryptology ePrint Archive, Report 2004/031, 2004. \url{https://eprint.iacr.org/2004/031}.
+\bibitem{caminata-gorla} A. Caminata and E. Gorla. Solving degree, last fall degree, and related invariants. \emph{Journal of Symbolic Computation}, 114 (2023), 322--335. \url{https://doi.org/10.1016/j.jsc.2022.05.001}.
+\bibitem{yytk} K. Yokoyama, M. Yasuda, Y. Takahashi, and J. Kogure. Complexity bounds on Semaev's naive index calculus method for ECDLP. \emph{Journal of Mathematical Cryptology}, 14(1) (2020), 460--485. \url{https://doi.org/10.1515/jmc-2019-0029}.
+\bibitem{lastfall} M.-D. A. Huang, M. Kosters, Y. Yang, and S. L. Yeo. On the last fall degree of zero-dimensional Weil descent systems. \emph{Journal of Symbolic Computation}, 87 (2018), 207--226. \url{https://doi.org/10.1016/j.jsc.2017.08.002}.
+\bibitem{salizzoni} F. Salizzoni. An upper bound for the solving degree in terms of the degree of regularity. arXiv:2304.13485, 2023. \url{https://arxiv.org/abs/2304.13485}.
+\bibitem{kosters-yeo} M. Kosters and S. L. Yeo. Notes on summation polynomials. arXiv:1503.08001, 2015. \url{https://arxiv.org/abs/1503.08001}.
+\bibitem{abelian} A. Genestier and B. C. Ng\^o. \emph{Lectures on Shimura Varieties}, Section 2. \url{https://www.math.uchicago.edu/~ngo/Shimura.pdf}.
+\bibitem{stacks} The Stacks Project Authors. \emph{The Stacks Project}. Tags \href{https://stacks.math.columbia.edu/tag/01XS}{01XS}, \href{https://stacks.math.columbia.edu/tag/0BEC}{0BEC}, \href{https://stacks.math.columbia.edu/tag/0B5V}{0B5V}, \href{https://stacks.math.columbia.edu/tag/07VK}{07VK}, and \href{https://stacks.math.columbia.edu/tag/0BDK}{0BDK}.
+\bibitem{silverman} J. H. Silverman. \emph{The Arithmetic of Elliptic Curves}. Second edition, Springer, 2009.
+\end{thebibliography}
+\end{document}

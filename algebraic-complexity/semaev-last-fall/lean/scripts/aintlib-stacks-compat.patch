@@ -1,0 +1,409 @@
+--- a/projects/HasseWeil/HasseWeil/Foundation/Auxiliary/EllipticDivisibilitySequence.lean
++++ b/projects/HasseWeil/HasseWeil/Foundation/Auxiliary/EllipticDivisibilitySequence.lean
+@@ -9,8 +9,10 @@
+ import Mathlib.Tactic.Ring
+ public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
+ public import Mathlib.Algebra.MvPolynomial.CommRing
++public import Mathlib.Algebra.Polynomial.AlgebraMap
+ public import Mathlib.Algebra.Ring.NegOnePow
+ public import Mathlib.Data.Fin.Tuple.Sort
++public import Mathlib.Data.Fin.VecNotation
+ public import Mathlib.GroupTheory.Perm.Sign
+ public import Mathlib.NumberTheory.EllipticDivisibilitySequence
+ public import Mathlib.Tactic.IntervalCases
+@@ -558,6 +560,15 @@
+   rw [show (-(m - n) : ℤ) = n - m by ring]
+   convert this using 1; ring
+ 
++protected lemma zero (two : W 2 ∈ R⁰) : W 0 = 0 :=
++  pow_mem two 3 |>.right _ <| by grind only [IsEllipticNet.rel, ell 1 1 2]
++
++/-- An elliptic sequence is an odd function. -/
++protected lemma neg (one : W 1 ∈ R⁰) (two : W 2 ∈ R⁰) : W.Odd := by
++  refine fun m ↦ eq_neg_of_add_eq_zero_left ?_
++  rcases m.even_or_odd' with ⟨m, rfl | rfl⟩ <;> apply pow_mem (mul_mem one two) 3 |>.right <;>
++  grind only [IsEllipticNet.rel, ell (1 - m) (1 + m) 2, ell (1 + m) (1 - m) 2, ell (-m) (m + 1) 1, ell (1 + m) (-m) 1]
++
+ variable (one : W 1 ∈ R⁰) (two : W 2 ∈ R⁰)
+ include one two
+ 
+@@ -657,11 +668,32 @@
+ 
+ end Universal
+ 
+--- `IsEllipticSequence.normEDS` (a normalised EDS is an elliptic sequence) is now in mathlib
+--- (`Mathlib.NumberTheory.EllipticDivisibilitySequence`, #42453).
+-
+--- `IsEllipticSequence.ext` (two elliptic sequences with the same first four terms are equal) is
+--- now in mathlib (#45000).
++-- Lean 4.35 compatibility for the subsequent Mathlib EDS proofs (David Kurniadi Angdinata and Junyan Xu).
++open Polynomial in
++theorem IsEllipticSequence.normEDS {R : Type*} [CommRing R] (b c d : R) :
++    IsEllipticSequence (_root_.normEDS b c d) := by
++  have h := normEDS_of_mem_nonZeroDivisors (Polynomial.X : R[X])
++    (Polynomial.C c) (Polynomial.C d) Polynomial.X_mem_nonZeroDivisors
++  convert h.comp (Polynomial.evalRingHom b)
++  simp_rw [Function.comp_def, map_normEDS, Polynomial.coe_evalRingHom,
++    Polynomial.eval_X, Polynomial.eval_C]
++
++section Extensionality
++
++variable {R : Type*} [CommRing R] {W : ℤ → R}
++
++protected lemma IsEllipticSequence.ext {V : ℤ → R} (hW : IsEllipticSequence W)
++    (hV : IsEllipticSequence V) (one : W 1 ∈ R⁰) (two : W 2 ∈ R⁰) (h1 : W 1 = V 1) (h2 : W 2 = V 2)
++    (h3 : W 3 = V 3) (h4 : W 4 = V 4) : W = V :=
++  funext fun n ↦ by induction n using Int.negInduction with
++  | nat n =>
++    refine normEDSRec (by grind [hW.zero, hV.zero]) h1 h2 h3 h4 (fun m ↦ ?_) (fun m ↦ ?_) n <;>
++      intros <;> refine sub_eq_zero.mp <| pow_mem (mul_mem one two) 3 |>.right _ ?_ <;>
++        grind only [IsEllipticNet.rel, hW (m + 4) (m + 2) 1, hV (m + 4) (m + 2) 1,
++          hW (m + 3) (m + 2) 1, hV (m + 3) (m + 2) 1]
++  | neg hn n => rw [hW.neg one two, hV.neg (h1 ▸ one) (h2 ▸ two), hn]
++
++end Extensionality
+ 
+ section CuspEval
+ 
+@@ -672,7 +704,22 @@
+   exacts [mem_nonZeroDivisors_of_ne_zero one_ne_zero,
+     mem_nonZeroDivisors_of_ne_zero two_ne_zero, rfl, rfl, rfl, rfl]
+ 
+--- `normEDS_two_three_two` (pointwise) and `complEDS₂_two_three_two` are now in mathlib (#45000).
++@[simp]
++lemma normEDS_two_three_two (n : ℤ) : normEDS 2 3 2 n = n :=
++  congrFun normEDS_two_three_two_eq_id n
++
++@[simp]
++lemma complEDS₂_two_three_two (n : ℤ) : complEDS₂ (2 : ℤ) 3 2 n = 2 := by
++  grind only [complEDS₂_mul_b (2 : ℤ) 3 2 n, normEDS_two_three_two]
++
++@[simp]
++lemma complEDS'_two_three_two (k : ℤ) (n : ℕ) : complEDS' (2 : ℤ) 3 2 k n = n := by
++  induction n using complEDSRec <;> simp <;>
++    grind only [complEDS'_even, complEDS'_odd, complEDS₂_two_three_two, normEDS_two_three_two]
++
++@[simp]
++lemma complEDS_two_three_two (k n : ℤ) : complEDS 2 3 2 k n = n := by
++  simpa [complEDS] using n.sign_mul_natAbs
+ 
+ end CuspEval
+ 
+@@ -680,7 +727,23 @@
+ 
+ variable {R : Type*} [CommRing R] (b c d : R)
+ 
+--- `normEDS_mul_complEDS` is now in mathlib (#45000).
++open MvPolynomial in
++lemma normEDS_mul_complEDS (m n : ℤ) :
++    normEDS b c d m * complEDS b c d m n = normEDS b c d (n * m) := by
++  let N (m : ℤ) : MvPolynomial (Fin 3) ℤ := normEDS (X 0) (X 1) (X 2) m
++  suffices hN : N m * complEDS (X 0) (X 1) (X 2) m n = N (n * m) by
++    simpa [N] using congr(aeval ![b, c, d] $hN)
++  by_cases hm : m = 0
++  · simp [N, hm]
++  induction n using Int.negInduction with
++  | nat n => induction n using complEDSRec with
++    | zero | one => simp [N]
++    | even => rw [Nat.cast_mul, Nat.cast_ofNat, complEDS_even]; grind only [normEDS_mul_complEDS₂]
++    | odd k ih₁ ih₂ =>
++      apply mul_left_cancel₀ (a := N m) fun h ↦ hm <| by simpa [N] using congr(eval ![2, 3, 2] $h)
++      grind [complEDS_odd _ _ _ m <| k + 1, normEDS_one, IsEllipticNet.rel,
++        IsEllipticSequence.normEDS (@X ℤ _ _ (0 : Fin 3)) (X 1) (X 2) ((k + 2) * m) ((k + 1) * m) 1]
++  | neg h n => simpa [N] using h n
+ 
+ lemma normEDS_mul_complEDS_div {m : ℤ} (hm : m ≠ 0) (n : ℤ) (dvd : m ∣ n) :
+     normEDS b c d m * complEDS b c d m (n / m) = normEDS b c d n := by
+@@ -878,4 +941,10 @@
+ 
+ end NetInvarNormEDS
+ 
+--- `IsDvdSequence.normEDS` and `IsEllipticDvdSequence.normEDS` are now in mathlib (#45000).
++/-- The canonical normalised EDS is a divisibility sequence. -/
++theorem IsDvdSequence.normEDS {R : Type*} [CommRing R] (b c d : R) : IsDvdSequence <| normEDS b c d :=
++  fun _ _ ⟨_, h⟩ ↦ h ▸ ⟨complEDS .., by rw [normEDS_mul_complEDS, mul_comm]⟩
++
++/-- The canonical normalised EDS is an elliptic divisibility sequence. -/
++theorem IsEllipticDvdSequence.normEDS {R : Type*} [CommRing R] (b c d : R) : IsEllipticDvdSequence <| normEDS b c d :=
++  ⟨IsEllipticSequence.normEDS b c d, IsDvdSequence.normEDS b c d⟩
+--- a/projects/HasseWeil/HasseWeil/Foundation/Auxiliary/Universal.lean
++++ b/projects/HasseWeil/HasseWeil/Foundation/Auxiliary/Universal.lean
+@@ -142,7 +142,7 @@
+     ((curve.map (algebraMap _ Universal.Field)).toAffine.polynomial) = 0
+   have h : (evalEvalRingHom (polyToField (C X)) (polyToField Y)).comp
+       (mapRingHom <| mapRingHom (algebraMap _ Universal.Field)) = polyToField := by
+-    ext <;> simp [polyToField, algebraMap_field_eq_comp, Polynomial.single_eq_monomial]
++    ext <;> simp [polyToField, algebraMap_field_eq_comp]
+   have : ∀ p, evalEval (polyToField (C X)) (polyToField Y)
+       (p.map (mapRingHom (algebraMap _ Universal.Field))) = polyToField p :=
+     fun p ↦ congr($h p)
+@@ -226,7 +226,7 @@
+   RingHom.ext (ringEval_mk eqn)
+ 
+ lemma polyEval_comp_eq_specialize : (polyEval W x y).comp (algebraMap _ _) = W.specialize := by
+-  ext <;> simp [polyEval, Polynomial.single_eq_monomial]
++  ext <;> simp [polyEval]
+ 
+ lemma ringEval_comp_eq_specialize : (ringEval eqn).comp (algebraMap _ _) = W.specialize := by
+   rw [algebraMap_ring_eq_comp, ← RingHom.comp_assoc, ringEval_comp_mk, polyEval_comp_eq_specialize]
+--- a/projects/HasseWeil/HasseWeil/Foundation/ChordExpansion.lean
++++ b/projects/HasseWeil/HasseWeil/Foundation/ChordExpansion.lean
+@@ -768,7 +768,7 @@
+     exact h
+   -- Basis independence forces the monic cubic coordinate to vanish.
+   have hp0 : p = 0 := (Affine.CoordinateRing.smul_basis_eq_zero hG).1
+-  have h3 := congrArg (fun r ↦ AddMonoidAlgebra.coeff r 3) hp0
++  have h3 := congrArg (fun r : Polynomial F ↦ r.coeff 3) hp0
+   simp [hp_def, Polynomial.coeff_X_pow] at h3
+ 
+ /-- **Chord-branch nonvanishing of the line intercept**: if `α*x ≠ β*x`, then
+--- a/projects/HasseWeil/HasseWeil/Foundation/Curves/Frobenius/FrobeniusFixedLocus.lean
++++ b/projects/HasseWeil/HasseWeil/Foundation/Curves/Frobenius/FrobeniusFixedLocus.lean
+@@ -61,11 +61,19 @@
+ /-- The polynomial `X ^ q - X` over the algebraic closure, where `q = Fintype.card K`. -/
+ private noncomputable abbrev frobPoly : L[X] := X ^ Fintype.card K - X
+ 
+-private theorem frobPoly_ne_zero : (frobPoly (K := K)) ≠ 0 :=
+-  Polynomial.X_pow_sub_X_ne_zero (R := L) Fintype.one_lt_card
++private theorem frobPoly_natDegree : (frobPoly (K := K)).natDegree = Fintype.card K := by
++  unfold frobPoly
++  rw [Polynomial.natDegree_sub_eq_left_of_natDegree_lt]
++  · exact Polynomial.natDegree_X_pow _
++  · rw [Polynomial.natDegree_X, Polynomial.natDegree_X_pow]
++    exact Fintype.one_lt_card
+ 
+-private theorem frobPoly_natDegree : (frobPoly (K := K)).natDegree = Fintype.card K :=
+-  Polynomial.natDegree_X_pow_sub_X (R := L) Fintype.one_lt_card
++private theorem frobPoly_ne_zero : (frobPoly (K := K)) ≠ 0 := by
++  intro h
++  have deg := frobPoly_natDegree (K := K)
++  rw [h, Polynomial.natDegree_zero] at deg
++  have hK : 1 < Fintype.card K := Fintype.one_lt_card
++  omega
+ 
+ /-- The cardinality of `K`, cast into the algebraic closure, is `0` (matching characteristics). -/
+ private theorem card_cast_eq_zero : (Fintype.card K : L) = 0 := by
+--- a/projects/HasseWeil/HasseWeil/Foundation/Curves/Valuation/Infinity.lean
++++ b/projects/HasseWeil/HasseWeil/Foundation/Curves/Valuation/Infinity.lean
+@@ -759,15 +759,13 @@
+       · subst hq
+         rw [add_zero, map_zero, ordAtInfty_zero]
+         exact min_le_left _ _
+-      · have hofR_ne_p : (RatFunc.ofFractionRing p : RatFunc F) ≠ 0 := ofFractionRing_ne_zero hp
+-        have hofR_ne_q : (RatFunc.ofFractionRing q : RatFunc F) ≠ 0 := ofFractionRing_ne_zero hq
+-        have hofR_ne_pq : (RatFunc.ofFractionRing (p + q) : RatFunc F) ≠ 0 :=
++      · have hofR_ne_pq : (RatFunc.ofFractionRing (p + q) : RatFunc F) ≠ 0 :=
+           ofFractionRing_ne_zero hpq
+         rw [C.ordAtInfty_algebraMap_fracPolyX_of_ne_zero hp,
+           C.ordAtInfty_algebraMap_fracPolyX_of_ne_zero hq,
+           C.ordAtInfty_algebraMap_fracPolyX_of_ne_zero hpq]
+         have h_add_le := RatFunc.intDegree_add_le (x := (RatFunc.ofFractionRing p : RatFunc F))
+-          (y := (RatFunc.ofFractionRing q : RatFunc F)) hofR_ne_q (by
++          (y := (RatFunc.ofFractionRing q : RatFunc F)) (ofFractionRing_ne_zero hq) (by
+             rw [← RatFunc.ofFractionRing_add]
+             exact hofR_ne_pq)
+         rw [← RatFunc.ofFractionRing_add] at h_add_le
+--- a/projects/HasseWeil/HasseWeil/Foundation/Ramification.lean
++++ b/projects/HasseWeil/HasseWeil/Foundation/Ramification.lean
+@@ -588,8 +588,8 @@
+     (h_cubic_factor : X ^ 3 + C E.a₂ * X ^ 2 + C E.a₄ * X + C E.a₆ - C δ = (X - C x₀) * w₃)
+     (hα : α ^ 2 = δ) :
+     (AdjoinRoot.mk E.polynomial (Y - C (C α))) ^ 2 ∈ P := by
+-  haveI hCharP_FX : CharP F[X] 2 := Polynomial.charP
+-  haveI hCharP_FXY : CharP F[X][Y] 2 := Polynomial.charP
++  haveI hCharP_FX : CharP F[X] 2 := inferInstance
++  haveI hCharP_FXY : CharP F[X][Y] 2 := inferInstance
+   have h_two_FX : (2 : F[X]) = 0 := by exact_mod_cast CharP.cast_eq_zero F[X] 2
+   have h_two_FXY : (2 : F[X][Y]) = 0 := by exact_mod_cast CharP.cast_eq_zero F[X][Y] 2
+   have h_step : (AdjoinRoot.mk E.polynomial (Y - C (C α))) ^ 2 =
+--- a/projects/HasseWeil/HasseWeil/Foundation/Verschiebung/QthRoots.lean
++++ b/projects/HasseWeil/HasseWeil/Foundation/Verschiebung/QthRoots.lean
+@@ -1425,7 +1425,7 @@
+     the {1, Y} basis Y⁰ coefficient (sympy-extracted, deg 13 in X). -/
+ noncomputable def omega_3_X_coeff_char_three (W : WeierstrassCurve K) :
+     Polynomial K :=
+-  AddMonoidAlgebra.coeff (W.ω 3) 0
++  Polynomial.coeff (W.ω 3) 0
+ 
+ /-- **Raw Y¹ coefficient of `W.ω 3`** in `K[X]`: the Y-degree-1 term
+     of the bivariate polynomial `W.ω 3 ∈ K[X][Y]`. After Weierstrass
+@@ -1434,7 +1434,7 @@
+     starting with `2·X¹²`). -/
+ noncomputable def omega_3_Y_coeff_char_three (W : WeierstrassCurve K) :
+     Polynomial K :=
+-  AddMonoidAlgebra.coeff (W.ω 3) 1
++  Polynomial.coeff (W.ω 3) 1
+ 
+ /-! ### ω_3 reduced coefficients (Weierstrass-reduced via y_gen^k helpers)
+ 
+@@ -1458,11 +1458,11 @@
+     (W : WeierstrassCurve K) : Polynomial K :=
+   let ψ : Polynomial K := Polynomial.C W.a₁ * Polynomial.X + Polynomial.C W.a₃
+   let c : Polynomial K := cubic_x W
+-  AddMonoidAlgebra.coeff (W.ω 3) 0 +
+-  c * AddMonoidAlgebra.coeff (W.ω 3) 2 -
+-  ψ * c * AddMonoidAlgebra.coeff (W.ω 3) 3 +
+-  c * (ψ ^ 2 + c) * AddMonoidAlgebra.coeff (W.ω 3) 4 -
+-  ψ * c * (ψ ^ 2 + 2 * c) * AddMonoidAlgebra.coeff (W.ω 3) 5
++  Polynomial.coeff (W.ω 3) 0 +
++  c * Polynomial.coeff (W.ω 3) 2 -
++  ψ * c * Polynomial.coeff (W.ω 3) 3 +
++  c * (ψ ^ 2 + c) * Polynomial.coeff (W.ω 3) 4 -
++  ψ * c * (ψ ^ 2 + 2 * c) * Polynomial.coeff (W.ω 3) 5
+ 
+ /-- **Reduced Y¹ coefficient of ω_3 in char 3** (Weierstrass-reduced).
+     Sums Y¹ contributions from all Y-degrees 0..5 of W.ω 3. -/
+@@ -1470,11 +1470,11 @@
+     (W : WeierstrassCurve K) : Polynomial K :=
+   let ψ : Polynomial K := Polynomial.C W.a₁ * Polynomial.X + Polynomial.C W.a₃
+   let c : Polynomial K := cubic_x W
+-  AddMonoidAlgebra.coeff (W.ω 3) 1 -
+-  ψ * AddMonoidAlgebra.coeff (W.ω 3) 2 +
+-  (ψ ^ 2 + c) * AddMonoidAlgebra.coeff (W.ω 3) 3 -
+-  ψ * (ψ ^ 2 + 2 * c) * AddMonoidAlgebra.coeff (W.ω 3) 4 +
+-  (ψ ^ 4 + 3 * ψ ^ 2 * c + c ^ 2) * AddMonoidAlgebra.coeff (W.ω 3) 5
++  Polynomial.coeff (W.ω 3) 1 -
++  ψ * Polynomial.coeff (W.ω 3) 2 +
++  (ψ ^ 2 + c) * Polynomial.coeff (W.ω 3) 3 -
++  ψ * (ψ ^ 2 + 2 * c) * Polynomial.coeff (W.ω 3) 4 +
++  (ψ ^ 4 + 3 * ψ ^ 2 * c + c ^ 2) * Polynomial.coeff (W.ω 3) 5
+ 
+ /-- **Reduced basis decomposition Prop (q=3 char-3)**: K(E)-level
+     statement that `ω_ff W 3` equals `aeval x_gen A + aeval x_gen B · y_gen`
+@@ -2399,12 +2399,12 @@
+     (W : WeierstrassCurve K) [W.toAffine.IsElliptic]
+     (h_deg : (W.ω 3).natDegree ≤ 5) :
+     ω_ff W 3 =
+-      Polynomial.aeval (x_gen W) (AddMonoidAlgebra.coeff (W.ω 3) 0) +
+-      Polynomial.aeval (x_gen W) (AddMonoidAlgebra.coeff (W.ω 3) 1) * y_gen W +
+-      Polynomial.aeval (x_gen W) (AddMonoidAlgebra.coeff (W.ω 3) 2) * (y_gen W) ^ 2 +
+-      Polynomial.aeval (x_gen W) (AddMonoidAlgebra.coeff (W.ω 3) 3) * (y_gen W) ^ 3 +
+-      Polynomial.aeval (x_gen W) (AddMonoidAlgebra.coeff (W.ω 3) 4) * (y_gen W) ^ 4 +
+-      Polynomial.aeval (x_gen W) (AddMonoidAlgebra.coeff (W.ω 3) 5) * (y_gen W) ^ 5 := by
++      Polynomial.aeval (x_gen W) (Polynomial.coeff (W.ω 3) 0) +
++      Polynomial.aeval (x_gen W) (Polynomial.coeff (W.ω 3) 1) * y_gen W +
++      Polynomial.aeval (x_gen W) (Polynomial.coeff (W.ω 3) 2) * (y_gen W) ^ 2 +
++      Polynomial.aeval (x_gen W) (Polynomial.coeff (W.ω 3) 3) * (y_gen W) ^ 3 +
++      Polynomial.aeval (x_gen W) (Polynomial.coeff (W.ω 3) 4) * (y_gen W) ^ 4 +
++      Polynomial.aeval (x_gen W) (Polynomial.coeff (W.ω 3) 5) * (y_gen W) ^ 5 := by
+   -- Use Polynomial.as_sum_range_C_mul_X_pow' to expand W.ω 3 as a sum
+   have h_lt : (W.ω 3).natDegree < 6 := by omega
+   have h_decomp_poly := (W.ω 3).as_sum_range_C_mul_X_pow' h_lt
+@@ -2455,25 +2455,25 @@
+ theorem omega_ff_three_basis_decomp_via_witness_char_three
+     (W : WeierstrassCurve K) [W.toAffine.IsElliptic] [CharP K 3]
+     (h_decomp : ω_ff W 3 =
+-      Polynomial.aeval (x_gen W) (AddMonoidAlgebra.coeff (W.ω 3) 0) +
+-      Polynomial.aeval (x_gen W) (AddMonoidAlgebra.coeff (W.ω 3) 1) * y_gen W +
+-      Polynomial.aeval (x_gen W) (AddMonoidAlgebra.coeff (W.ω 3) 2) * (y_gen W) ^ 2 +
+-      Polynomial.aeval (x_gen W) (AddMonoidAlgebra.coeff (W.ω 3) 3) * (y_gen W) ^ 3 +
+-      Polynomial.aeval (x_gen W) (AddMonoidAlgebra.coeff (W.ω 3) 4) * (y_gen W) ^ 4 +
+-      Polynomial.aeval (x_gen W) (AddMonoidAlgebra.coeff (W.ω 3) 5) * (y_gen W) ^ 5) :
++      Polynomial.aeval (x_gen W) (Polynomial.coeff (W.ω 3) 0) +
++      Polynomial.aeval (x_gen W) (Polynomial.coeff (W.ω 3) 1) * y_gen W +
++      Polynomial.aeval (x_gen W) (Polynomial.coeff (W.ω 3) 2) * (y_gen W) ^ 2 +
++      Polynomial.aeval (x_gen W) (Polynomial.coeff (W.ω 3) 3) * (y_gen W) ^ 3 +
++      Polynomial.aeval (x_gen W) (Polynomial.coeff (W.ω 3) 4) * (y_gen W) ^ 4 +
++      Polynomial.aeval (x_gen W) (Polynomial.coeff (W.ω 3) 5) * (y_gen W) ^ 5) :
+     OmegaThreeBasisHoldsReduced W := by
+   simp only [OmegaThreeBasisHoldsReduced, omega_3_X_coeff_reduced_char_three,
+     omega_3_Y_coeff_reduced_char_three]
+   rw [h_decomp]
+   -- Use the Y-degree contribution helpers (multiplied form) for k=2,3,4,5.
+   have h_sq_mul := y_gen_sq_mul_basis_form_char_three W
+-    (Polynomial.aeval (x_gen W) (AddMonoidAlgebra.coeff (W.ω 3) 2))
++    (Polynomial.aeval (x_gen W) (Polynomial.coeff (W.ω 3) 2))
+   have h_cube_mul := y_gen_cubed_mul_basis_form_char_three W
+-    (Polynomial.aeval (x_gen W) (AddMonoidAlgebra.coeff (W.ω 3) 3))
++    (Polynomial.aeval (x_gen W) (Polynomial.coeff (W.ω 3) 3))
+   have h_quartic_mul := y_gen_quartic_mul_basis_form_char_three W
+-    (Polynomial.aeval (x_gen W) (AddMonoidAlgebra.coeff (W.ω 3) 4))
++    (Polynomial.aeval (x_gen W) (Polynomial.coeff (W.ω 3) 4))
+   have h_quintic_mul := y_gen_quintic_mul_basis_form_char_three W
+-    (Polynomial.aeval (x_gen W) (AddMonoidAlgebra.coeff (W.ω 3) 5))
++    (Polynomial.aeval (x_gen W) (Polynomial.coeff (W.ω 3) 5))
+   rw [h_sq_mul, h_cube_mul, h_quartic_mul, h_quintic_mul]
+   -- Now goal: sums of {1, y_gen} basis terms = X_reduced + Y_reduced · y_gen
+   -- after aeval distributes.
+@@ -2737,7 +2737,7 @@
+   simp only [WeierstrassCurve.Affine.polynomialY]
+   intro h
+   -- Take coeff at degree 1: C(C 2) = 0, so C 2 = 0, so 2 = 0 — contradicting char 3.
+-  have h_coeff_1 := congrArg (AddMonoidAlgebra.coeff · 1) h
++  have h_coeff_1 := congrArg (fun x : Polynomial (Polynomial K') ↦ x.coeff 1) h
+   simp only [Polynomial.coeff_zero, Polynomial.coeff_add, Polynomial.coeff_C_mul,
+     Polynomial.coeff_X_one, Polynomial.coeff_C, mul_one] at h_coeff_1
+   -- After simp: C(2 : K') = 0 (or close to it)
+@@ -2887,10 +2887,10 @@
+       Polynomial K) ≠ 0 := by
+   intro h
+   have h_a1 : W.toAffine.a₁ = 0 := by
+-    have := congr_arg (AddMonoidAlgebra.coeff · 1) h
++    have := congr_arg (fun x : Polynomial K ↦ x.coeff 1) h
+     simpa using this
+   have h_a3 : W.toAffine.a₃ = 0 := by
+-    have := congr_arg (AddMonoidAlgebra.coeff · 0) h
++    have := congr_arg (fun x : Polynomial K ↦ x.coeff 0) h
+     simpa using this
+   have h_delta : W.toAffine.Δ = 0 := by
+     rw [WeierstrassCurve.Δ_of_char_two, h_a1, h_a3]; ring
+--- a/projects/HasseWeil/HasseWeil/Isogeny/Frobenius/OrdAtInfty.lean
++++ b/projects/HasseWeil/HasseWeil/Isogeny/Frobenius/OrdAtInfty.lean
+@@ -2452,10 +2452,10 @@
+         Polynomial K) = 0 :=
+     transcendental_iff.mp (x_gen_transcendental W) _ h_aeval
+   have h_a1 : W.toAffine.a₁ = 0 := by
+-    have h := congr_arg (AddMonoidAlgebra.coeff · 1) h_poly_zero
++    have h := congr_arg (fun x : Polynomial K ↦ x.coeff 1) h_poly_zero
+     simpa using h
+   have h_a3 : W.toAffine.a₃ = 0 := by
+-    have h := congr_arg (AddMonoidAlgebra.coeff · 0) h_poly_zero
++    have h := congr_arg (fun x : Polynomial K ↦ x.coeff 0) h_poly_zero
+     simpa using h
+   -- `[IsElliptic]` in char 2 with `a₁ = a₃ = 0` forces `Δ = 0`. Contradiction.
+   have h_delta : W.toAffine.Δ = 0 := by
+@@ -2622,10 +2622,10 @@
+       Polynomial K) ≠ 0 := by
+   intro h
+   have h_a1 : W.toAffine.a₁ = 0 := by
+-    have := congr_arg (AddMonoidAlgebra.coeff · 1) h
++    have := congr_arg (fun x : Polynomial K ↦ x.coeff 1) h
+     simpa using this
+   have h_a3 : W.toAffine.a₃ = 0 := by
+-    have := congr_arg (AddMonoidAlgebra.coeff · 0) h
++    have := congr_arg (fun x : Polynomial K ↦ x.coeff 0) h
+     simpa using this
+   have h_delta : W.toAffine.Δ = 0 := by
+     rw [WeierstrassCurve.Δ_of_char_two, h_a1, h_a3]; ring
+--- a/projects/HasseWeil/HasseWeil/Isogeny/Frobenius/Twist.lean
++++ b/projects/HasseWeil/HasseWeil/Isogeny/Frobenius/Twist.lean
+@@ -480,7 +480,7 @@
+     Polynomial.C V.toAffine.a₄ * Polynomial.X + Polynomial.C V.toAffine.a₆ with hq_def
+   have hq_ne : q ≠ 0 := by
+     intro h
+-    have h3 := congrArg (fun r ↦ AddMonoidAlgebra.coeff r 3) h
++    have h3 := congrArg (fun r : Polynomial F ↦ r.coeff 3) h
+     simp [hq_def, Polynomial.coeff_X_pow] at h3
+   have hq_eval : Polynomial.aeval u q = 0 := by
+     rw [hq_def]
+--- a/projects/HasseWeil/HasseWeil/Isogeny/VerschiebungFactorization.lean
++++ b/projects/HasseWeil/HasseWeil/Isogeny/VerschiebungFactorization.lean
+@@ -750,8 +750,16 @@
+   classical
+   set q := Fintype.card K with hq_def
+   set f : Polynomial L := Polynomial.X ^ q - Polynomial.X with hf_def
+-  have hf_ne : f ≠ 0 := Polynomial.X_pow_sub_X_ne_zero (R := L) Fintype.one_lt_card
+-  have hf_deg : f.natDegree = q := Polynomial.natDegree_X_pow_sub_X (R := L) Fintype.one_lt_card
++  have hq_one : 1 < q := Fintype.one_lt_card
++  have hf_deg : f.natDegree = q := by
++    rw [hf_def, Polynomial.natDegree_sub_eq_left_of_natDegree_lt]
++    · exact Polynomial.natDegree_X_pow _
++    · rw [Polynomial.natDegree_X, Polynomial.natDegree_X_pow]
++      exact hq_one
++  have hf_ne : f ≠ 0 := by
++    intro h
++    rw [h, Polynomial.natDegree_zero] at hf_deg
++    omega
+   have mem_roots_iff : ∀ b : L, b ∈ f.roots.toFinset ↔ b ^ q = b := by
+     intro b
+     rw [Multiset.mem_toFinset, Polynomial.mem_roots hf_ne, Polynomial.IsRoot.def]

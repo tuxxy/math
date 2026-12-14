@@ -1,0 +1,67 @@
+name = "semaevLastFall"
+defaultTargets = ["SemaevLastFall", "CoefficientTest"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "31ce06eaadf4a200c0e1407c5f10953cf606b8f8"
+
+[[lean_lib]]
+name = "SemaevLastFall"
+roots = [
+  "SemaevCapped",
+  "SemaevDeterminant",
+  "SemaevEllipticSampling",
+  "SemaevExample",
+  "SemaevFrobenius",
+  "SemaevGenericSpecialization",
+  "SemaevGridReadout",
+  "SemaevGridReduction",
+  "SemaevLastFall",
+  "SemaevLowerBound",
+  "SemaevMaskSlice",
+  "SemaevMultihomogenization",
+  "SemaevPaperTheorem",
+  "SemaevRectangularDescent",
+  "SemaevRectangularSlice",
+  "SemaevRectangularTensor",
+  "SemaevRecursiveSource",
+  "SemaevSampling",
+  "SemaevSamplingProjection",
+  "SemaevSignedDivisor",
+  "SemaevSimultaneousBlocks",
+  "SemaevSource",
+  "SemaevSourceFaces",
+  "SemaevSpecializationLabels",
+  "SemaevStencil",
+  "SemaevStencilBudget",
+  "SemaevStencilProbability",
+]
+
+[[lean_lib]]
+name = "CoefficientTest"
+srcDir = "../../cohomological-coefficient-test/lean"
+roots = [
+  "SemaevAbscissa",
+  "SemaevAffineAddition",
+  "SemaevCohomology",
+  "SemaevCurveIntegral",
+  "SemaevCurveNegation",
+  "SemaevDivisorFiltration",
+  "SemaevGeometry",
+  "SemaevGlobalTrace",
+  "SemaevGlobalTranslation",
+  "SemaevGroupFromPoints",
+  "SemaevIntegralDiagonal",
+  "SemaevOpenGluing",
+  "SemaevPolarization",
+  "SemaevRationalMorphisms",
+  "SemaevSchemeFibre",
+  "SemaevSchemeMatrix",
+  "SemaevSchemeTrace",
+  "SemaevShiftedAddition",
+  "SemaevTensorDual",
+  "SemaevTwoTorsionTranslation",
+  "SemaevWeierstrassGroup",
+  "SemaevWeightedCurve",
+]

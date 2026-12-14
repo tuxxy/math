@@ -1,0 +1,43 @@
+# Witness extraction in split Semaev algebras
+
+Let \(G\subseteq E(\mathbb F_p)\) have odd prime order \(q\), with \(p>3\), and let \(A\) consist of the two rational lifts of each label in a grid of size \(N\). Repetitions are allowed. Write \(S=|rA|\) and assume \(r\to\infty\), \(N/r\to\infty\), and \(r\log N=O(\log q)\). In particular \(r,N=q^{o(1)}\). Work with the rational affine ternary chain, omitting paths with an infinite auxiliary state. A nonzero vector supported on matching states yields a relation by reading any of its nonzero states. We count the operations required to construct such a vector, even if its representation is implicit and reading the state is free. See [Wiedemann](https://www.enseignement.polytechnique.fr/informatique/profs/Francois.Morain/Master1/Crypto/projects/Wiedemann86.pdf) for black-box Krylov methods over finite fields.
+
+## A polynomial bank with unrestricted scalar choices
+
+Let \(\mathcal P\) be the finite set of forward assignments satisfying the grids and all equations except the last, including the independent choice of \(X_r\). The forward quotient is the algebra of functions on \(\mathcal P\). Indeed, over each split grid factor the next ternary equation has the two distinct finite rational abscissa roots from the signed sums when the inputs differ. For equal input abscissae its linear coefficient is \(-4y^2\ne0\) and the doubled point gives its unique finite root. Thus successive equations give products of field copies. This description also works by defining the function algebra on the path states directly.
+
+For indeterminate \(t\), let \(D(t)\) be the diagonal operator on this algebra with entries \(S_3(u_{r-1},X_r,t)\). Each entry is a nonzero polynomial of degree at most two, by the same quadratic and equal-input linear calculations. Thus \(D(t)\) is invertible over \(\mathbb F_p(t)\).
+
+Fix \(s\) seed vectors before sampling the target, with no restriction on their supports or on how they were stored. A computation with at most \(w\) sequential applications of \(D(t)\), arbitrary scalar linear combinations, and arbitrary sharing stays in the span of the bank
+
+\[
+B(t)=[D(t)^d v_j:1\le j\le s,\ 0\le d\le w].
+\]
+
+Every scalar and discrete decision can depend arbitrarily on the concrete target. Only the span containment is needed. Let \(m\) be the rank of \(B\) over \(\mathbb F_p(t)\). It is also the rank of \(DB\). Choose a nonzero \(m\)-minor of \(DB\). If a nonzero computed vector lies in the kernel of \(D\) at a specialization, then \(D\) is noninjective on the specialized column span of \(B\), which has rank at most \(m\). The chosen minor therefore vanishes there. Its degree is at most \(s(w+1)(w+2)\), since each column indexed by \(d\) has degree at most \(2(d+1)\). Consequently a uniform rational point target has success probability at most
+
+\[
+\frac{1+2s(w+1)(w+2)}{q}.
+\]
+
+The extra point is \(O\), and an affine root has at most two rational lifts. A zero bank cannot succeed. For arbitrary reuse of \(s=q^{o(1)}\) seeds this gives a \(q^{1/2-o(1)}\) black-box work threshold. The same exponent holds for any block width in block Krylov when the work pays for every supplied seed and every vector of each full block application, so \(s(w+1)\) is at most the charged work budget. The [Lean check](SemaevKrylovWitness.lean) proves existence of a generic maximal minor, the specialized rank inequality, and the finite parameter count \(s(w+1)(w+2)\) for a bank with nonzero degree-at-most-two diagonal entries. The identification with the Semaev forward algebra and the work and probability interpretations are the written steps above.
+
+## Pointwise bounds with adaptive cuts, changing operators, and safe inverses
+
+Consider an attempt on the full grid which chooses any partition of the \(r\) positions into two nonempty sides after seeing \(Q\ne O\). The orders within the sides may also depend on \(Q\). Take the product of all finite forward paths through the first side from \(O\) and all finite backward paths through the other side from \(Q\). Write \(U,V\) for their terminal abscissae. A matching state satisfies \(U=V\). Its original labels yield a relation because equal abscissae identify a point up to sign, and the forward path can be negated throughout. A vector witnessing a match is nonzero and vanishes on all states with \(U\ne V\).
+
+Allow computations on this product to start with arbitrary polynomial functions of \(U,V\) of individual degrees at most a fixed \(e\). In each operation the solver may take an arbitrary scalar linear combination, multiply a vector by a new polynomial of bounded individual degrees, or divide a vector by such a polynomial when it is nowhere zero on the product. Scalars, polynomials, and the order of operations can use arbitrary coordinate computations, including different auxiliary targets. Vectors may be reused without restriction. Charge \(a\) for every multiplication or division of individual degree at most \(a\), using the maximum of the two individual degrees. Equivalently, unit charges suffice for a fixed degree bound, as for a ternary source. The solver may also start over at a different cut. The estimate applies to the operations used at the successful cut. Seeds can be initialized at any step subject to the same degree bound.
+
+Fix a matching state at which the output is nonzero. Freeze the entire shorter side to that state's path and vary the longer side, with \(k\ge\lceil r/2\rceil\) slots. The restricted output equals a univariate rational function \(P/H\) in the remaining boundary abscissa. If the total multiplication and division charge was \(w\), then \(\deg P\le e+w\) and \(H\) has no roots on the tested endpoints. To see the bound with sharing, use a common denominator for all current vectors. Multiplication raises the bound by at most its charge. At a division by \(f\) replace the common denominator by its product with \(f\), pad all existing numerators by \(f\), and keep the divided numerator unpadded. New seeds use the same common denominator of degree at most the total division charge. Scalar linear operations do not change the bound. The numerator is nonzero and vanishes at every distinct boundary abscissa except the one matching the frozen side. If \(M\) distinct boundary abscissae occur, then \(e+w\ge M-1\).
+
+For either direction, \(M\ge |(k-1)A|/[2(r+1)]\). Use the first slot in the direction of traversal as a buffer from a fixed list of \(r+1\) points. For one ordered representative of each \((k-1)\)-term sum, at most \(k\) choices make a propagated point equal to \(O\). At most \(r+1\) representatives with chosen buffers give the same endpoint point, and at most two endpoint points share an abscissa. Set \(\ell=\lfloor(r-1)/2\rfloor\), so \(k-1\ge\ell\). Translations give \(|(k-1)A|\ge|\ell A|\), and \(S\le |\ell A|^2(2N)^2\). Therefore
+
+\[
+ e+w+1\ \ge\ \frac{\sqrt S}{4N(r+1)}.
+\]
+
+For \(e=q^{o(1)}\), an attempt with work budget \(W\ge1\) can succeed only when \(S\le q^{o(1)}W^2\). A uniform target in the group has probability at most \(S/q\) of being representable, so its probability of outputting a match using this computation is at most \(1/q+q^{o(1)}W^2/q\). Calls on fresh independent targets compose by summing their squared budgets, which is at most the square of the total budget. Along a fixed default affine-controller path a nonconstant target is also unconditionally uniform, and the same accounting works with its usual group-collision term. This gives a square-root lower bound for successful extraction through this operator class, without an ordered traversal or a refutation requirement.
+
+At the last ternary source use the same argument on a fibre with \(X_r=b\) fixed. The forward side has \(r-1\) slots and at most two of its boundary abscissae satisfy \(S_3(U,b,x(Q))=0\), even in the linear case \(b=x(Q)\). Since \(S\le |(r-2)A|(2N)^2\), the bound in this case is \(e+w+2\ge S/[2(r+1)(2N)^2]\). For near-full coverage \(S=q^{1-o(1)}\) the pointwise lower bound is near-linear, including on satisfiable targets. This also covers changing last-source operators across arbitrary targets while preserving each final-label fibre.
+
+The operator proof requires a nonzero vector supported on matching states. Verifying one proposed tuple avoids that requirement. Componentwise products of two already computed vectors can also exceed the degree budget in logarithmically many steps. In the split quotient, Fermat exponentiation gives a small circuit for the kernel indicator, leaving the cost of extracting a nonzero state from that circuit as a separate problem. See the [quotient circuit analysis](semaev-quotient-circuits.md).

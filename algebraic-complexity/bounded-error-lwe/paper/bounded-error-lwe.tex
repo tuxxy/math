@@ -1,0 +1,1090 @@
+\documentclass[12pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[hmargin=1in,vmargin=0.9in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{xcolor}
+\definecolor{linkblue}{HTML}{174C86}
+\usepackage[colorlinks=true,allcolors=linkblue]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\F}{\mathbb F}
+\newcommand{\PC}{\mathcal P}
+\newcommand{\NF}{\operatorname{NF}}
+\newcommand{\im}{\operatorname{im}}
+\newcommand{\ceil}[1]{\left\lceil #1\right\rceil}
+\newcommand{\floor}[1]{\left\lfloor #1\right\rfloor}
+\newcommand{\companion}{https://github.com/tuxxy/math/tree/main/algebraic-complexity/bounded-error-lwe/lean}
+\newcommand{\leanfile}[2]{\href{https://github.com/tuxxy/math/blob/main/algebraic-complexity/bounded-error-lwe/lean/#1}{\texttt{#2}}}
+\hypersetup{pdftitle={Degree and proof-size lower bounds for polynomial calculus on bounded-error LWE},pdfauthor={Tux Pacific}}
+\title{Degree and proof-size lower bounds for polynomial calculus on bounded-error LWE}
+\author{Tux Pacific\\\href{mailto:tux@entropy.xyz}{\texttt{tux@entropy.xyz}}}
+\date{}
+\begin{document}
+\maketitle
+\begin{center}
+\textbf{Predominantly AI-generated work}
+\end{center}
+
+\begin{abstract}
+We prove unconditional lower bounds for polynomial calculus on the direct
+encoding of learning with errors over a prime field of order
+$q=n^{\kappa+o(1)}$, for fixed $\kappa>0$. With $m$ independent uniform
+sample rows, $m/n\to\infty$ and $m=o(n^3)$, the degree required to derive
+any nonzero polynomial of degree at most two tends to infinity with
+overwhelming probability. For $m=o(n^3/(\log n)^9)$ every such proof has
+superpolynomial expanded size, with no restriction on degree. The bounds
+hold simultaneously for all right-hand sides and all error and secret
+alphabets containing $-1,0,1$. For example, with $\lceil n\log n\rceil$
+samples, error alphabet $\{-2,-1,0,1,2\}$ and explicit ternary secret
+constraints, the planted solution is unique and deriving one coordinate requires
+$\exp(\Omega_\kappa(n^{2/7}/(\log n)^{3/7}))$ monomial occurrences with
+overwhelming probability. We prove the degree bound by lifting relations
+among cubes of linear forms and the size bound by restricting a proof to
+a random subset of variables. For ternary errors, a fixed positive excess
+over $\binom{n+2}{3}$ samples suffices for polynomial-size proofs of degree
+at most four. The main bounds are formalized in Lean.
+\end{abstract}
+
+\section{Introduction}
+
+Suppose the samples $b=Ax+e$ determine $x$ uniquely. How large a
+polynomial-calculus proof is needed to derive just $X_1-x_1=0$?
+When the errors lie in a known finite set, the Arora--Ge equations
+\cite{AG} express the samples as products of linear factors in the
+unknown secret coordinates. With $\ceil{n\log n}$ random rows and the five errors $-2,-1,0,1,2$,
+we prove a stretched-exponential size lower bound for this task with
+overwhelming probability under the law below, even when the equations
+explicitly constrain the secret to be ternary. The
+proof may reuse every equation it has derived, including equations
+obtained by cancellation at a much higher degree.
+
+Two difficulties arise. First, the highest-degree parts of the sample
+equations are highly structured. For ternary errors they are cubes of
+linear forms. A dependence among their multiples can cancel the leading
+terms and produce a lower-degree equation, which can then be multiplied
+again. We show that, through a growing degree, every such dependence
+lifts to an exact relation among the original equations modulo the field
+equations. This accounts for reuse. The argument works even when the
+degree reaches the field characteristic.
+
+Second, an arbitrarily high-degree proof might be short. We show that
+a proof with few distinct large monomial supports can be converted,
+with constant probability, into a low-degree proof on fewer variables.
+This step also treats alphabets whose input equations have degree above
+the cutoff. Restricting the variables and reducing exponents controls
+the degrees of the resulting lines. We must still show that the
+restricted inputs themselves can be derived within the cutoff.
+
+\paragraph{Related work.}
+Arora and Ge \cite{AG} introduced the polynomial approach to learning
+with a small set of possible errors. Steiner \cite{Steiner} studies
+the complexity of algebraic algorithms for LWE, including
+Gr\"obner basis computations in generic coordinates. Cueto Noval,
+Merz, St\"ahlin and \"Unal \cite[Section~5]{CMSU} study spanning by
+powers of linear forms. For the upper bound we give a direct spanning
+estimate in the joint limit of growing dimension and field order,
+then use a separating functional to obtain degree-four proofs of
+coordinate equations and refutations.
+
+Lu and Yang \cite{LY} prove memory--sample lower bounds for learning
+with errors in a streaming model. Here we place no memory restriction
+on a proof. We bound its degree and the number of monomial occurrences
+in its lines, for a particular encoding and proof system. Neither
+result supplies the other bound.
+
+Polynomial calculus was introduced by Clegg, Edmonds and Impagliazzo
+\cite{CEI}. Degree lower bounds for random formulas include the work of
+Ben-Sasson and Impagliazzo \cite{BI}. The degree--size tradeoff of
+Impagliazzo, Pudl\'ak and Sgall \cite{IPS} for Boolean refutations gives
+an exponent on the scale of the squared degree gap divided by the number
+of variables \cite[Theorem~2.2]{MN}. Our cutoff is $o(\sqrt n)$.
+Even a tradeoff of that form in our setting would give no useful size
+estimate at this cutoff. We bound the number of distinct supports
+directly, obtaining an exponent linear in the cutoff.
+
+\section{Model and results}\label{sec:model}
+
+Let $q=q(n)>3$ be prime, write $T=\{-1,0,1\}\subset\F_q$, and let
+$A\in\F_q^{m\times n}$ have independent uniform entries. Write
+$L_i=A_iX$ for the linear form associated with row $i$. Given
+$b\in\F_q^m$, choose error sets $T\subseteq E_i\subseteq\F_q$ and
+secret sets $T\subseteq S_j\subseteq\F_q$. In
+$\PC=\F_q[X_1,\ldots,X_n]$ we use the inputs
+\begin{equation}\label{eq:inputs}
+  \prod_{u\in E_i}(L_i-b_i+u),\qquad
+  \prod_{v\in S_j}(X_j-v),\qquad X_j^q-X_j .
+\end{equation}
+All inputs are set equal to zero. The sign in the first product encodes
+$b_i-L_i\in E_i$ also for asymmetric alphabets. Taking $S_j=\F_q$
+repeats the field equation. Taking $S_j=T$ supplies the equation
+$X_j^3-X_j=0$. We use only the original secret coordinates.
+
+A polynomial-calculus proof is a list of polynomials. A line is an
+input, a linear combination of two earlier lines, or an earlier line
+multiplied by one variable. A proof of $p$ contains the line $p$.
+A refutation is a proof of $1$. The degree is the maximum total degree
+of a line. The size is the sum, over all lines, of the numbers of
+nonzero monomials after expansion and collection of terms. This counts
+displayed inputs and repeated lines. A line can be cited any number of
+times. For a monomial $X^\alpha$ its support is
+$\{j:\alpha_j>0\}$. Different exponent vectors can have the same support.
+
+For a fixed input system let $V_d$ be the least linear subspace containing
+the inputs of degree at most $d$ and closed under multiplication by a
+variable whenever the product has degree at most $d$. Thus a nonzero
+$p$ lies in $V_d$ exactly when it has a proof of degree at most $d$.
+The cap applies before reduction. Multiplying
+by an arbitrary polynomial is allowed when the product fits, by expanding
+the multiplier into monomials and multiplying one variable at a time.
+
+Write $\log$ for the natural logarithm. An event holds with overwhelming
+probability if its failure probability is eventually at most $n^{-a}$
+for every fixed $a>0$.
+
+\begin{theorem}[Degree and size]\label{thm:main}
+Fix $\kappa>0$. Suppose
+\begin{equation}\label{eq:law}
+  q=n^{\kappa+o(1)},\qquad m/n\longrightarrow\infty,\qquad m=o(n^3).
+\end{equation}
+There is a constant $c_\kappa>0$ such that, with
+\begin{equation}\label{eq:D}
+ D=\floor{c_\kappa\max\left\{
+       \left(\frac{n^2}{m}\right)^{1/4},
+       \left(\frac{n^3}{m}\right)^{1/9},
+       \left(\frac{n^3}{m(\log n)^2}\right)^{1/7}
+       \right\}},\qquad s=\ceil{D/2},
+\end{equation}
+we have $D\to\infty$. For all sufficiently large $n$, except on a
+fraction at most $n^{-D}$ of matrices $A$, both statements below hold
+simultaneously for all $b,E_i,S_j$ as in \eqref{eq:inputs} and every
+nonzero polynomial $p$ of degree at most two.
+\begin{enumerate}
+\item $p\notin V_D$.
+\item Every proof of $p$, of any degree, contains at least $2^{s-3}$
+distinct monomial supports of cardinality at least $s$.
+In particular its size is at least $2^{s-3}$.
+\end{enumerate}
+\end{theorem}
+
+Only $A$ is random. The right-hand side, the alphabets, the target and
+the proof can all be chosen after seeing $A$. The second term in
+\eqref{eq:D} gives $D/\log n\to\infty$ when
+$m=o(n^3/(\log n)^9)$, so the size bound is then superpolynomial.
+
+The theorem bounds the cost of a proof if one exists. For example,
+taking every $E_i=\F_q$ leaves the samples uninformative. The next
+result gives a regime in which the coordinate equations do have proofs.
+
+\begin{corollary}[Planted solutions and refutations]\label{cor:targets}
+Assume \eqref{eq:law}. Let $I_B$ be the image of the integers in
+$[-B,B]$ in $\F_q$. Fix a positive integer $r$ and let $B\ge1$ be an
+integer, possibly depending on $n$, such that
+\begin{equation}\label{eq:radius}
+                  (4B+1)^r\le q^{r-1}.
+\end{equation}
+With overwhelming probability over $A$, the bounds of Theorem~\ref{thm:main}
+hold together with the following conclusions for all allowed secret
+sets and all $T\subseteq E_i\subseteq I_B$.
+Every $b=Ax+e$ with $x_j\in S_j$ and $e_i\in E_i$ has the unique
+solution $x$. Each $X_j-x_j$ has a proof, and every such proof satisfies
+both lower bounds. For every inconsistent right-hand side the same
+conclusion holds for $1$.
+\end{corollary}
+
+Any fixed radius satisfies \eqref{eq:radius} eventually with $r=2$.
+The following instance has polynomial expanded input size.
+
+\begin{corollary}[Five errors]\label{cor:five}
+Let $q=n^{\kappa+o(1)}$ for fixed $\kappa>0$, $m=\ceil{n\log n}$,
+$E_i=I_2$ and $S_j=T$. There is $c'_\kappa>0$ such that with
+overwhelming probability over $A$, simultaneously for all $x\in T^n$
+and $e\in I_2^m$, the instance $b=Ax+e$ has the unique solution $x$.
+Each $X_j-x_j$ has a proof. Every proof of that coordinate equation
+has size at least
+\[
+             \exp\left(c'_\kappa
+                  \frac{n^{2/7}}{(\log n)^{3/7}}\right).
+\]
+\end{corollary}
+
+\begin{theorem}[Ternary upper bound]\label{thm:upper}
+Suppose $q=n^{\kappa+o(1)}$ for fixed $\kappa>0$, $E_i=T$ and
+$S_j=\F_q$. For fixed $\varepsilon>0$, assume
+\[
+                        m\ge (1+\varepsilon)\binom{n+2}{3}.
+\]
+With overwhelming probability over $A$, simultaneously for all $b$,
+each consistent instance has a unique solution and each of its coordinate
+equations has a proof of degree at most four and size at most
+$625(n+5)^{12}$. Each inconsistent instance has a refutation with the
+same bounds.
+\end{theorem}
+
+Thus, in the range $m/n\to\infty$, the scale $n^3$ for bounded-degree
+proofs is determined up to constants for ternary errors. The threshold
+for polynomial size remains open. In particular our bounds leave open
+$m=\floor{n^3/\log n}$.
+
+\section{Cancellations on the prime grid}\label{sec:lift}
+
+Write $F=\F_q$, $q=2t+3$, and $g(Z)=Z^3-Z$. For now take $M$
+ternary sample equations $f_i=g(L_i-b_i)$ in $N$ variables and the
+field equations. We vary $M,N$ when adding equations and restricting
+variables. Evaluate polynomials on $F^N$. In the space of functions
+$F^N\to F$ let $B_j$ consist of values of polynomials of total degree
+strictly less than $j$, together with zero. Set $B_j=0$ for $j\le0$.
+Then $B_jB_l\subseteq B_{j+l-1}$. Each function has a unique polynomial
+representative of individual degrees below $q$. Reduction by $X_j^q-X_j$
+never increases total degree. We use the same symbols for polynomials
+and their values where the domain is clear.
+
+\subsection{The filtered kernel condition}
+
+Put $C_i=L_i^3$ and write $C(a)=\sum_i a_i C_i$ for a tuple $a$ of
+functions. For $k\ge0$, let $\mathcal B_k$ be the span of
+\begin{equation}\label{eq:boundary}
+\begin{aligned}
+ &B_k^M,\\
+ &u(C_j\eta_i-C_i\eta_j) &&(u\in B_{k+1-3}),\\
+ &uL_i^{2t}\eta_i &&(u\in B_{k+1-2t}),
+\end{aligned}
+\end{equation}
+where $\eta_i$ are the coordinate vectors. Each of these tuples lies
+in $B_{k+1}^M$ and has image in $B_{k+3}$. For the last type use
+$L_i^{2t+3}=L_i$ on the grid. The condition \emph{exact through $D$}
+in the companion is the reverse inclusion at every relevant degree,
+\begin{equation}\label{eq:exact}
+ a\in B_{k+1}^M,\quad C(a)\in B_{k+3}
+ \quad\Longrightarrow\quad a\in\mathcal B_k
+ \qquad(k+3\le D).
+\end{equation}
+Thus we test a drop in the degree of the sum, allowing all lower
+multiplier terms in the boundary space.
+
+\begin{lemma}\label{lem:lift}
+Suppose \eqref{eq:exact} holds and $D\ge3$. For every $b$ and every
+$d\le D$, the ternary space $V_d$ equals the span of direct input
+multiples of degree at most $d$. It contains no nonzero polynomial
+of degree at most two.
+\end{lemma}
+
+\begin{proof}
+Put $W_j=\{\sum_i a_i f_i:a_i\in B_j\}$. We claim
+\begin{equation}\label{eq:lower}
+                 W_{k+1}\cap B_{k+3}\subseteq W_k
+                    \qquad(k+3\le D).
+\end{equation}
+Since $C_i-f_i\in B_3$, a representation on the left gives a tuple
+satisfying \eqref{eq:exact}. Evaluate its boundary generators against
+the $f_i$. Lower tuples already give elements of $W_k$. For pair
+generators use
+\[
+ u(C_j f_i-C_i f_j)
+   =u(C_j-f_j)f_i-u(C_i-f_i)f_j .
+\]
+For a single row put $Z=L_i-b_i$ and $H_i=\sum_{l=0}^t Z^{2l}$.
+Then $H_i f_i=Z^q-Z=0$ on the grid and $L_i^{2t}-H_i\in B_{2t}$.
+Thus $uL_i^{2t}f_i=u(L_i^{2t}-H_i)f_i$. The new multipliers in both
+identities lie in $B_k$, proving \eqref{eq:lower}.
+
+A line of cap $D$ has values in $W_{D-2}$. Indeed the sample inputs
+and the zero values of the field equations do, and linear combinations
+preserve membership. Before multiplying a nonzero line of degree $u$
+we have $u+1\le D$. Iterating \eqref{eq:lower} gives a representation
+in $W_{u-2}$. Multiplication by a variable now stays in $W_{D-2}$.
+The same reasoning applies to a polynomial multiplier whenever the
+product fits. This proves the assertion by closure. In particular every
+capped line of degree $u$ has values in $W_{u-2}$.
+
+For $u\le2$ this space is zero. Interpolation gives the zero polynomial
+since $q>3$. In general, lift the function multipliers to representatives
+of degree at most $u-3$, using zero when the bound is negative. The
+difference between the line and the resulting sample multiples vanishes
+on the grid. The grid form of the combinatorial Nullstellensatz writes
+this difference as a sum of multiples of $X_j^q-X_j$ of degree at most
+$u$. Indeed, dividing by the monic field equations stays within degree
+$u$ and the reduced remainder vanishes by interpolation. This proves
+the direct span inclusion at every $d\le D$. The converse follows by
+multiplication.
+\end{proof}
+
+\section{Exactness for random linear forms}\label{sec:exact}
+
+We prove \eqref{eq:exact} first for a particular matrix on a small
+number of coordinates. We then transfer it to a uniform matrix.
+The local construction uses division along lines to handle relations
+within a set of blocks and finite differences to combine different
+sets of blocks.
+
+\subsection{Division along one direction}
+
+Fix a linear form $L$ and a vector $v$ with $L(v)=1$. On the line
+$x+(z-L(x))v$, the form $L$ takes the value $z$. Call a function fixed
+if it is constant along these lines. Every element of $B_{k+1}$ is a
+sum of terms
+\begin{equation}\label{eq:modes}
+                 hL^j,\qquad 0\le j<q,\quad
+                 h\in B_{k+1-j}\ \text{fixed}.
+\end{equation}
+To see this, expand each coordinate as $(X_l-v_lL)+v_lL$.
+The parenthesized functions are fixed. Reduce powers using $L^q=L$.
+
+Let $\delta P$ be the quotient by $z^3$ of the degree-$<q$
+interpolating polynomial of $P$ on the line, evaluated at $z=L(x)$.
+This linear map sends $B_j$ into $B_{j-3}$ and commutes with
+multiplication by fixed functions. On \eqref{eq:modes} it discards
+powers below three and subtracts three from the remaining exponents.
+In particular, for $u\in B_{k+1}$,
+\begin{equation}\label{eq:rem}
+ u-\delta(uL^3)\in B_k+B_{k+1-2t}L^{2t}.
+\end{equation}
+For $j+3<q$ the term is recovered exactly. For $j\ge q-3=2t$ the
+original term belongs to the second summand and $L^{j+3}$ reduces
+to a power of degree at most three. Its quotient contributes at most
+a lower term. Multiplication of the right side of \eqref{eq:rem} by
+$L^3$ gives a subspace of $B_{k+3}$.
+
+\begin{lemma}\label{lem:private}
+Suppose for each $i$ in a set $E$ of rows there is a vector $v$ with
+$L_i(v)=1$ and $L_j(v)=0$ for $j\in E\setminus\{i\}$. Then
+\eqref{eq:exact} holds for tuples supported on $E$.
+\end{lemma}
+\begin{proof}
+Induct on $|E|$, the empty case being immediate. Choose $i\in E$
+and divide along its direction with $L=L_i$. For the other rows put
+\[
+ u_j=\delta a_j,\qquad a'_j=a_j-u_j C_i,\qquad
+ w=a_i+\sum_{j\ne i}u_j C_j ,
+\]
+where the sum runs over the remaining rows of $E$. Each $u_j$ belongs
+to $B_{k+1-3}$. Since the other $C_j$ are fixed,
+$w=a_i-\delta(a_i C_i)+\delta(C(a))$ lies in the right side of
+\eqref{eq:rem}. Thus $w\eta_i$ is a boundary and
+$\sum_{j\ne i}a'_j C_j=C(a)-wC_i\in B_{k+3}$. Apply induction to the
+$a'_j$. The outstanding difference is the sum of pair boundaries
+$u_j(C_i\eta_j-C_j\eta_i)$.
+\end{proof}
+
+\subsection{Finite differences and block support}
+
+Partition the coordinates into blocks. Each row $i$ uses only blocks
+in a set $e_i$ of size at most three. A row is internal to $T$ if
+$e_i\subseteq T$. For every $T$ of at most $D$ blocks require that
+each internal row $i$ have three directions $w_0,w_1,w_2$ with
+\[
+ L_i(w_l)=1,\qquad L_j(w_l)=0
+       \quad\text{for every other internal row }j .
+\]
+For each block of $e_i$ at least one of these directions must be
+supported on that block alone. Directions may repeat.
+
+For fixed $k+3\le D$, let $U_S$ be the span of tuples with one
+monomial of degree at most $k$ in a component $i$ internal to $S$,
+using only variables in $S$. We will construct for each $T$ a map $P_T$
+on functions preserving $B_{k+3}$ such that
+\begin{equation}\label{eq:projection}
+ \begin{aligned}
+ C(a)-P_T C(a)&\in B_{k+3} &&(a\in U_T),\\
+ P_T C(b)&\in C(U_{S\cap T})+B_{k+3} &&(b\in U_S).
+ \end{aligned}
+\end{equation}
+
+Fix an internal row $i$ and use $L=L_i$, $v=w_0$ in \eqref{eq:modes}.
+Write $\Delta_w P(x)=P(x+w)-P(x)$ and
+$\Delta=\Delta_{w_2}\Delta_{w_1}\Delta_{w_0}$. A difference lowers
+total degree by at least one. If a function uses only blocks in $S$
+and $e_i\not\subseteq S$, one difference vanishes and the differences
+commute. For $j=3,\ldots,q-1$ apply successively
+\begin{equation}\label{eq:remove}
+                 P\longmapsto
+     P-\frac{L^3\Delta P}{j(j-1)(j-2)}.
+\end{equation}
+The denominators are nonzero since $q$ is prime. Each operation
+preserves the degree filtration.
+
+We verify that the composite sends $uL^3$ into $B_{k+3}$ for
+$u\in B_{k+1}$. Work modulo $B_{k+3}$ at degree $k+3$ and group
+terms $hL^r$ by their axis exponent $r$ as in \eqref{eq:modes}.
+Initially only exponents at least three are needed, since a power
+reduced by $L^q=L$ drops in total degree. For each direction $w_l$,
+\[
+ \Delta_{w_l}(hL^r)=h\big((L+1)^r-L^r\big)
+                       +(\Delta_{w_l}h)(L+1)^r .
+\]
+The difference of $h$ is still fixed along $v$. At the highest total
+degree after one difference the first term gives $rhL^{r-1}$, and
+the second has axis exponent at least $r$. After three differences
+the contribution at exponent $r-3$ is
+$r(r-1)(r-2)hL^{r-3}$ and all others have larger exponent, modulo
+lower degree. Thus \eqref{eq:remove} removes the exponent $j$ without
+reintroducing any smaller exponent. Powers reaching $q$ again drop
+in total degree. This proves the assertion after the last operation.
+
+Compose these operations for all internal rows to obtain $R_T$.
+The operations for row $i$ commute with multiplication by every other
+internal $C_j$, since $L_j(w_l)=0$. Hence $R_T C(U_T)\subseteq B_{k+3}$.
+For $P\in B_{k+4}$ depending only on $S$, each change is zero or a
+multiple of an internal cube of $S$ by a function in $B_{k+1}$ using
+only $S$. Such a multiplier has a representative in those variables
+by setting the other coordinates to zero. Consequently
+$P-R_T P\in C(U_S)$. Let $\pi_T$ set coordinates outside $T$ to zero.
+Now $P_T=(1-R_T)\pi_T$ satisfies \eqref{eq:projection}, since $\pi_T$
+fixes functions on $T$ and takes functions on $S$ to functions on
+$S\cap T$.
+
+\begin{lemma}\label{lem:peel}
+The three-direction condition on all sets of at most $D$ blocks
+implies exactness through $D$.
+\end{lemma}
+\begin{proof}
+Each multiplier monomial together with its row uses at most $k+3$
+blocks, so $a$ in \eqref{eq:exact} is a sum of $a_S\in U_S$ over a
+downward closed family of sets of size at most $D$. Take a maximal
+set $T$ in the family. Applying $P_T$ to $C(a)\in B_{k+3}$ and using
+\eqref{eq:projection} gives $C(a_T)\equiv C(b)\pmod{B_{k+3}}$ for a
+sum $b$ of tuples on proper intersections $S\cap T$ with $S\ne T$.
+Lemma~\ref{lem:private} makes $a_T-b$ a boundary on $T$. Replace
+$a_T$ by $b$ and remove $T$ from the family. Induction on the family
+size proves the claim.
+\end{proof}
+
+\subsection{Choosing blocks and rows}\label{sec:blocks}
+
+We give the finite parameters used in the proof. Fix a positive integer
+$H>8/\kappa$ and put
+\[
+ L=\floor{\log_2 n}+1,\quad S=2048H^2,\quad c_\kappa=(4S)^{-1},
+ \qquad b_0=2HD,\quad M_0=m+n.
+\]
+Here $L$ is a bit count. The subscripted $L_i$ still denote linear
+forms. Eventually $n\ge64$, $q\ge25$, $n^4\le q^H$, $4n\le m$ and
+$M_0\le n^3$ by \eqref{eq:law}. The ninth root in \eqref{eq:D}
+implies $D\to\infty$, so assume $D\ge5$. The cutoff gives at least one of
+these three bounds,
+\begin{equation}\label{eq:scale}
+ M_0(SD^2)^2\le n^2,\qquad
+ M_0(SD^3)^3\le n^3,\qquad
+ M_0S^3D^7 L^2\le n^3 .
+\end{equation}
+Indeed, $4SD$ is at most the largest root in \eqref{eq:D}. Raise the
+inequality to the corresponding power and use $M_0\le2m$ and
+$L\le4\log n$. Each alternative implies $HD\le n$.
+
+Take $a=2$ or $3$ parts with $\ell$ blocks each. An edge selects
+one block in each part. Choose $M_0$ distinct edges such that in
+any set of at most $D$ blocks each block has at most $p$ incident
+internal edges. Put $pH$ coordinates in each block. Assign distinct
+labels $\alpha_i\in\F_{q^H}$ to the edges. This is possible since
+$M_0\le q^H$. On each incident block the coefficients of row $i$ are
+the $F$-coordinates, in a fixed basis, of
+\[
+                          (1,\alpha_i,\ldots,\alpha_i^{p-1}).
+\]
+Use zero elsewhere. Up to $p$ incident vectors are independent over
+$F$ by the Vandermonde determinant over the extension. Dual vectors
+on the selected blocks give the required directions. For an edge
+of size two repeat one direction. Deleting rows preserves the width
+condition. Thus the same construction applies to any $M\le M_0$.
+
+We need $v=a\ell pH$ coordinates with $b_0v\le\floor{n/4}$. The
+factor $b_0$ will be used to pass to random rows. We give the choices
+explicitly. For positive integers $w,a,y,u$ with $y\le u$, if
+$u(2w)^a\le n^a y$, set $\ell=\floor{n/w}$. Then $2w\le n$,
+$w\ell\le n$ and $u\le\ell^a y$ since $n\le2w\ell$.
+
+\begin{itemize}
+\item In the first case of \eqref{eq:scale}, use $a=2$, $p=D$,
+$w=1024H^2D^2$, $u=M_0$, $y=1$. In the second, use $a=3$, $p=D^2$,
+$w=24H^2D^3$, $u=M_0$, $y=1$. In either case any $M_0$ edges work,
+since the internal incidence count is at most $D^{a-1}$.
+\item In the third case with $D\le16L$, the same dense three-part
+choice works because $48^3\cdot16^2\le2048^3$ gives
+$M_0(48H^2D^3)^3\le n^3$.
+\item Otherwise use $a=3$, $p=16DL$, $w=384H^2D^2L$, $u=M_0D$,
+$y=L$. The third inequality gives $u(2w)^3\le n^3 L$.
+Thus $M_0D\le\ell^3L$ and $D^2\le w\le n\le M_0$.
+\end{itemize}
+In all cases $4b_0v\le w\ell\le n$.
+
+For the last choice we count subsets of exactly $M_0$ edges among
+$U=\ell^3$ possibilities. Put $s_0=p+1$. There are at most
+$J=(3\ell+1)^D\,3\ell$ pairs of a set of at most $D$ blocks and
+a distinguished block, by listing blocks with a padding symbol.
+Each pair has at most $D^2$ potential internal incidences. Choosing
+$s_0$ of them and completing the subset gives at most
+\[
+             J\binom{D^2}{s_0}\binom{U-s_0}{M_0-s_0}
+\]
+bad choices. We have $s_0\le D^2\le M_0\le U$,
+$J\le 2^{2L(D+1)}<2^{s_0}$ and $8D^2M_0\le Us_0$.
+Divide by $\binom{U}{M_0}$. The fraction is bounded by
+\[
+ J\binom{D^2}{s_0}\frac{\binom{M_0}{s_0}}{\binom{U}{s_0}}
+ \le J\left(\frac{4D^2M_0}{s_0 U}\right)^{s_0}<1 .
+\]
+Here the ratio is bounded termwise, and
+$s_0^{s_0}\le4^{s_0}s_0!$ follows by bounding
+$\binom{2s_0}{s_0}$ by $4^{s_0}$. This proves existence with the
+required width.
+
+\subsection{A determinant in each degree}\label{sec:det}
+
+We take $M\le M_0$ rows in $N$ coordinates, where
+$\floor{n/4}\le N\le n$. Pad the preceding witness with zero
+coefficients to $N$ coordinates. One can assign the extra coordinates
+to any existing block and extend each direction by zeros.
+Extend coefficients to $K=\F_{q^{b_0}}$, keeping the evaluation grid
+$F^N$. Now $B_j$ denotes the $K$-space of values on this grid of
+polynomials over $K$ of degree less than $j$, including zero. For rows
+defined over $F$, exactness extends and descends. Expanding in an
+$F$-basis of $K$ gives the same filtered conditions component by
+component. In the reverse direction apply a coefficient functional
+taking $1$ to $1$.
+
+For variable entries $x\in K^{M\times N}$, condition
+\eqref{eq:exact} still makes sense. A field column is still a cycle,
+since on the prime grid $(\sum_l x_{il}X_l)^q=\sum_l x_{il}^qX_l$.
+Fix $k+3\le D$ and put $V=B_{k+1}^M$. Let $f_x$ be $C$ followed by
+a fixed linear map with kernel $B_{k+3}$. Its domain is $V$. Let
+$g_x$ evaluate at $x$ the space of $V$-valued polynomial families of
+degree at most $q$ lying pointwise in $\mathcal B_k(x)$. Its image
+is exactly $\mathcal B_k(x)$. Indeed each generator in
+\eqref{eq:boundary} extends to such a family by keeping its multiplier
+fixed. Both maps have polynomial entries of degree at most $q$ and
+$f_xg_x=0$.
+
+At the padded witness $x_0$, Lemma~\ref{lem:peel} gives
+$\ker f_{x_0}=\im g_{x_0}$. Split the kernel off in $V$, inverting
+$f_{x_0}$ on a complement and choosing preimages under $g_{x_0}$
+on the kernel. This gives fixed linear maps $s_1,s_2$ with
+$s_1 f_{x_0}+g_{x_0}s_2=1_V$. Put
+\[
+                  P_k(x)=\det(s_1 f_x+g_x s_2).
+\]
+It equals one at the witness. If nonzero, the endomorphism restricts
+to an injection of $\ker f_x$ into itself, with image in $\im g_x$.
+In finite dimension this forces exactness. The degree is at most
+$q\dim V$. Products of $k$ letters chosen from $1,X_1,\ldots,X_N$
+span $B_{k+1}$. Thus the product $P$ of the $P_k$ has degree at most
+\begin{equation}\label{eq:cost}
+                  U_0=D M_0(n+1)^D q.
+\end{equation}
+
+\subsection{Transfer to the original random matrix}\label{sec:transfer}
+
+First consider an invertible linear change $E$ on row coefficients
+over $K$. Its substitution on polynomials sends the form with row $a$
+to the form with row $Ea$. To act on functions on $F^N$, interpolate
+the reduced representative, apply the substitution and evaluate again.
+Write this map as $T_E$. It preserves $B_j$. If $p$ has degree at most
+$d$, applying $T_E$ to its values agrees with evaluating the substituted
+$p$ modulo $B_d$. Indeed the difference between $p$ and its reduced
+representative is a sum of multiples of $X_i^q-X_i$ within degree $d$.
+After substitution each field polynomial has values of degree at most
+one by Frobenius on the prime grid. The difference therefore drops
+in degree.
+
+In particular, $T_{E^{-1}}T_E$ is the identity on $B_{k+1}$ modulo
+$B_k$. The same substitution rule transports the products defining
+a cycle modulo $B_{k+3}$ and the columns in \eqref{eq:boundary}
+modulo $B_k^M$. If the transformed rows are exact, apply $T_E$ to
+a cycle, express the result by transformed boundaries, then apply
+$T_{E^{-1}}$. The errors are lower tuples, already in
+$\mathcal B_k$. This proves invariance under the change.
+
+\begin{lemma}\label{lem:random}
+For $M\le M_0$ independent uniform rows of length
+$\floor{n/4}\le N\le n$ over $F$, the probability that
+\eqref{eq:exact} fails is at most
+\[
+                         \delta=\frac{U_0+2}{q^{b_0}} .
+\]
+\end{lemma}
+\begin{proof}
+Use $v$ disjoint groups of $b_0$ coordinates, one for each witness
+coordinate. For a basis $\theta_1,\ldots,\theta_{b_0}$ of $K/F$, let
+$L_*$ send a row to the row having $\sum_r\theta_r a_{jr}$ in the
+first slot of group $j$ and zeros elsewhere. We used precisely these
+first slots for the padded witness. Restricting $P$ to these slots
+leaves a nonzero polynomial since it takes the value one at that
+witness. On the sampled rows $A$, the occupied entries of $L_*A$
+are independent uniform over $K$, since the basis gives a bijection.
+Here maps on rows act on each row separately. The polynomial zero
+bound gives $\Pr(P(L_*A)=0)\le U_0/|K|$.
+
+If $|K|\le U_0+2$ the claimed estimate is trivial. Otherwise suppose
+$P(L_*A)\ne0$. The polynomial $P((L_*+zI)A)$ in $z$ is nonzero
+at zero and has degree at most $U_0$. Since $L_*^2=\theta_1 L_*$,
+the change $L_*+zI$ is invertible unless $z=0$ or $z=-\theta_1$.
+Choose $z$ avoiding the roots and these two values. Nonvanishing gives
+exactness for the transformed rows. By the preceding change of
+variables and descent of coefficients, the original rows are exact
+over $F$. This gives the stated bound.
+\end{proof}
+
+We record the numerical estimate used below. Since $D\le n$,
+$M_0\le n^3$ and $n\ge64$, we have $U_0\le n^{2D+4}q$. Hence
+\begin{equation}\label{eq:error}
+ \begin{aligned}
+ 34 n^D(U_0+2)&\le 66 n^D(U_0+2)\le132 n^{3D+4}q\\
+              &\le n^{3D+6}q\le (n^4)^{2D-1}q\le q^{2HD}.
+ \end{aligned}
+\end{equation}
+We used $D\ge5$, $n^4\le q^H$ and $H\ge1$. In particular
+$34\delta\le n^{-D}$.
+
+\section{From degree to proof size}\label{sec:restriction}
+
+For a set $U$ of retained coordinates, let $A_U$ denote the corresponding
+columns of $A$. The \emph{augmented ternary system} on $U$ has sample
+equations $g((A_U)_iX-b_i)$, coordinate equations $g(X_j)$ for $j\in U$,
+and the field equations. We write $V_D^{\,U}$ for its capped space.
+
+\begin{lemma}\label{lem:aug}
+For every fixed $U$ of size $N\ge\floor{n/4}$, except with probability
+at most $2\delta$ over $A$, the space $V_D^{\,U}$ contains no nonzero
+polynomial of degree at most two, simultaneously for all $b$.
+\end{lemma}
+\begin{proof}
+Draw $N+m$ independent uniform rows of length $N$.
+By Lemmas~\ref{lem:random} and \ref{lem:lift}, at most a fraction
+$\delta$ admit a nonzero low-degree line for some offsets.
+At least half of the choices of the first $N$ rows form a basis, since
+$\prod_{i=1}^N(1-q^{-i})\ge1-1/(q-1)\ge1/2$. For each such basis
+apply the invertible substitution taking the coordinate forms to
+these rows. It preserves degree, permutes the possible remaining row
+arrays and sends the ternary coordinate equations to samples with
+zero offsets. It sends a field equation to a linear combination of
+field equations by Frobenius over $F$. Thus an exceptional augmented
+matrix gives a distinct exceptional array for each ordered basis.
+Counting these arrays gives the factor two.
+\end{proof}
+
+For the full set of variables this proves the degree assertion of
+Theorem~\ref{thm:main}. Indeed, every sample or secret polynomial in
+\eqref{eq:inputs} is a multiple of the corresponding ternary polynomial.
+If the input fits under the cap, multiplying by its remaining factors
+fits as well. A constant sample causes no difficulty, including when
+its value is zero. Thus every line of a capped proof can be derived
+in the augmented ternary system at the same cap.
+
+\subsection{Restricting a proof of arbitrary degree}
+
+Let $\pi_U$ set variables outside $U$ to zero. Write $\NF$ for reduction
+modulo $X_j^3-X_j$ on $U$, using the unique representative of individual
+degrees at most two. Every reduction $X_j^a\mapsto X_j^{a-2}$ for
+$a\ge3$ subtracts a monomial multiple of a coordinate equation within
+the current degree. In particular reduction of any element of $V_D^{\,U}$
+stays in $V_D^{\,U}$. It also never introduces a variable.
+
+\begin{lemma}\label{lem:replay}
+Suppose no monomial in a displayed proof of \eqref{eq:inputs} has
+support of cardinality at least $s$ contained in $U$. Then for every
+line $P$ of the proof,
+\[
+                 \NF(\pi_U P)\in V_D^{\,U}.
+\]
+\end{lemma}
+
+\begin{proof}
+Every monomial surviving $\pi_U$ has fewer than $s$ variables, so
+$\deg\NF(\pi_U P)\le2(s-1)$. Linear combinations commute with both
+operations. A product by a deleted variable gives zero. For $j\in U$,
+\[
+          \NF(\pi_U(X_jP))=\NF\bigl(X_j\NF(\pi_U P)\bigr).
+\]
+The product on the right has degree at most $2s-1\le D$ before reduction.
+It remains to justify the input lines.
+
+Secret and field inputs reduce to zero, since the retained coordinates
+range over $T$ and zero is allowed at a deleted coordinate. Write a
+restricted sample as
+\[
+           H(Z)=\prod_{u\in E_i}(Z+u),\qquad
+           Z=(A_U)_iX-b_i,\qquad d=|E_i|.
+\]
+If $d\le D$, multiply $g(Z)$ by the other factors and reduce. If $d=q$,
+then $H(Z)=Z^q-Z$ vanishes on the ternary grid and its normal form is
+zero. A reduced polynomial vanishing there is zero by univariate
+interpolation in each coordinate.
+
+Suppose $D<d<q$. We claim that $Z$ uses fewer than $s$ variables.
+In fact, for any nonconstant $Z$ and nonzero univariate polynomial
+$P$ of degree $d<q$, every set of at most $d$ active variables is
+contained in the support of a monomial of $P(Z)$. Induct on $d$,
+starting with a nonzero constant. Pick an active index $j$ in the set
+if possible, and otherwise any active index. The partial derivative
+is $a_jP'(Z)$ with $a_j\ne0$, and $P'$ has degree exactly $d-1$.
+Apply induction to the set with $j$ removed. A nonzero coefficient at
+exponent $\alpha$ in this derivative comes from a nonzero coefficient
+at $\alpha+\eta_j$ in $P(Z)$. This proves the assertion. If $Z$ had
+$s$ active variables, taking $P=H$ would give a monomial containing
+them. It came from a monomial in the displayed input with support
+contained in $U$, contrary to the hypothesis. This is where we count
+the expanded inputs of a proof.
+
+Start with $g(Z)$, reduce it, and multiply by the remaining affine
+factors one at a time, reducing after each step. Each reduced partial
+product uses only the variables of $Z$ and hence has degree at most
+$2(s-1)$. Every literal product fits under $D$. The final normal form
+is $\NF(H(Z))$. This verifies every input and completes the induction.
+\end{proof}
+
+\subsection{Counting supports}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+The cutoff tends to infinity by $m=o(n^3)$. Fix a matrix for which the
+size assertion fails. Choose one counterexample, including its alphabets,
+right-hand side, proof and nonzero target $p$, before drawing $U$.
+Keep each coordinate independently with probability $1/2$.
+
+There are fewer than $2^{s-3}$ distinct supports of size at least $s$
+in the entire proof. The probability that one is contained in $U$ is
+at most $2^{s-3}2^{-s}=1/8$. Fix a nonzero monomial of $p$. Its support
+survives with probability at least $1/4$. Setting variables to zero
+cannot merge surviving monomials, and ternary reduction fixes every
+polynomial of degree at most two. Thus on survival
+$\NF(\pi_U p)\ne0$. For the remaining loss, use
+\[
+ \sum_{U\subseteq\{1,\ldots,n\}}2^{n-|U|}=3^n,\qquad
+ 16\cdot3^n\le2^n2^{n-\floor{n/4}}\quad(n\ge64).
+\]
+The latter inequality holds for $64\le n\le67$ and propagates in steps
+of four since $81\le128$. Thus at most a fraction $1/16$ of the masks
+have $|U|<\floor{n/4}$. With probability at
+least $1/4-1/8-1/16=1/16$, Lemma~\ref{lem:replay} therefore gives a
+nonzero low-degree line in $V_D^{\,U}$ with $|U|\ge\floor{n/4}$.
+
+Averaging in the other order, Lemma~\ref{lem:aug} bounds the probability
+of this last event by $2\delta$. Consequently the fraction of matrices
+admitting any counterexample to the size bound is at most $32\delta$.
+Adding the degree failure probability for the full coordinate set gives
+$34\delta\le n^{-D}$ by \eqref{eq:error}. Each distinct support contributes at
+least one occurrence to the size.
+\end{proof}
+
+The order of choices is important. We never require one matrix to be
+good on every restriction, and we never take a union bound over proofs.
+
+\section{Existence of the target equations}\label{sec:targets}
+
+\begin{proof}[Proof of Corollary~\ref{cor:targets}]
+Fix a set $W\subseteq F$ containing the differences $E_i-E_i$ for
+each $i$. Two solutions for the same right-hand side would give some
+$0\ne v\in F^n$ with $Av\in W^m$. For a fixed $v\ne0$, $Av$ is
+uniform in $F^m$. If $|W|^r\le q^{r-1}$, the probability of any such
+collision is at most
+\begin{equation}\label{eq:collision}
+ (q^n-1)\left(\frac{|W|}{q}\right)^m \le n^{-D}.
+\end{equation}
+Indeed, eventually $m\ge2rn$ and $HD\le n$, so
+$n^D\le q^n$ and $q^{2rn}|W|^{rm}\le q^{rm}$.
+Taking $W=I_{2B}$ works since $|W|\le4B+1$. The sum of the failure
+bounds in \eqref{eq:collision} and Theorem~\ref{thm:main} is at most
+$2n^{-D}$, eventually at most $n^{-a}$ for each fixed $a$.
+The estimate is uniform in the permitted radius.
+
+For any polynomial $p$ vanishing on the solutions, express its value
+at each nonsolution as a multiple of one nonzero sample or coordinate
+input there. Set the other coefficients to zero and use zero
+coefficients at solutions. Interpolate the coefficient functions
+on $F^n$. Each interpolant has degree at most $n(q-1)$ and each input
+has degree at most $q$. The difference between $p$ and the resulting
+sum vanishes on the grid, so grid division gives
+\[
+                   p\in V_{\max\{n(q-1)+q,\deg p\}}.
+\]
+The finite span construction in Section~\ref{sec:upper} gives an
+explicit proof list for every nonzero such $p$.
+For a unique solution take $p=X_j-x_j$. For an inconsistent instance
+take $p=1$. The argument for $1$ uses no radius assumption.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:five}]
+Let $m=\ceil{n\log n}$, $R=n^{2/7}/(\log n)^{3/7}$, and write
+$c=c_\kappa$. For $n\ge2$,
+$m/n\ge\log n$ and $m/n^3\le1/n$ since $\log n\le n-1$.
+Thus \eqref{eq:law} holds. Eventually $\log n\ge1$ and
+$m\le2n\log n$. Raising to the seventh power gives
+\[
+       (R/2)^7 m(\log n)^2\le n^3/64\le n^3.
+\]
+If $M_n$ is the maximum of the three roots in \eqref{eq:D}, then
+$R/2\le M_n$. Put $h=\floor{(D+1)/2}-3$. For $D\ge12$,
+\[
+                 cR/2\le cM_n<D+1\le 8h .
+\]
+Consequently $\exp((c\log 2/16)R)\le 2^h$. Apply the bounded-error
+event with $B=2$ and $r=2$, valid once $q\ge81$, to $E_i=I_2$
+and $S_j=T$. This gives the stated result with
+$c'_\kappa=c_\kappa\log 2/16$.
+\end{proof}
+
+\section{The cubic sample scale for ternary errors}\label{sec:upper}
+
+We prove Theorem~\ref{thm:upper} by a cubic evaluation test and a
+separating functional. The degree step is related to Salizzoni's bound
+in terms of the degree of regularity \cite[Theorem~3.8]{Sal}. We use
+the splitting of the samples into affine factors.
+
+\subsection{Reduction to degree two}
+
+Let $H_3=\binom{n+2}{3}$. Require that the only homogeneous cubic
+vanishing at every sampled row be the zero polynomial. There are
+$q^{H_3}$ homogeneous cubics. A fixed nonzero one vanishes at all
+$m$ rows with probability at most $(3/q)^m$ by the polynomial zero
+bound and independence. Thus failure has probability at most
+$q^{H_3}(3/q)^m$.
+
+Put $W=V_4$ and write $\PC_{\le j}$ for polynomials of degree at most
+$j$. Under the evaluation condition,
+$\PC_{\le3}\subseteq W+\PC_{\le2}$. Indeed, if a cubic monomial lay
+outside this sum, choose a linear functional $\ell$ vanishing on the
+sum and nonzero on that monomial. The polynomial
+\[
+            \sum_{i,j,k}\ell(X_iX_jX_k)Y_iY_jY_k
+\]
+takes the value $\ell((a\cdot X)^3)$ at $a$. It vanishes at every row
+because the sample differs from its leading cube by a quadratic or
+lower term. It therefore vanishes identically. For linear forms $u,v,w$,
+\[
+ 6uvw=(u+v+w)^3-(u+v)^3-(u+w)^3-(v+w)^3+u^3+v^3+w^3 .
+\]
+Applying $\ell$ and using $6\ne0$ contradicts the choice of monomial.
+
+\subsection{A missing target gives a witness}
+
+Suppose there is no nonzero vector $v$ with $Av\in (T-T)^m$.
+We prove that $1$ belongs to $V_4$ for an inconsistent instance, and
+$X_j-x_j$ belongs to $V_4$ for a unique solution $x$. Call a space $W$
+stable if it contains $au$ for every $u\in W\cap\PC_{\le3}$ and
+affine $a$. The starting space $V_4$ is stable. For any space containing
+it, each $u\in\PC_{\le3}$ admits $v\in\PC_{\le2}$ with $u-v\in W$
+by the reduction just proved.
+
+For affine $t$ set
+\[
+              W_t=W+\{u\in\PC_{\le3}:tu\in W\}.
+\]
+For $u\in\PC_{\le3}$ we have $u\in W_t$ if and only if $tu\in W$.
+Indeed, in a decomposition of $u$ the summand in $W$ also has degree
+at most three, so stability applies. Moreover $W_t$ is stable.
+For $u\in W_t\cap\PC_{\le3}$ choose $v$ as above. Then $tv\in W$ and
+$\deg(tv)\le3$. For affine $a$ we have $t(av)=a(tv)\in W$, whence
+$av\in W_t$. Also $a(u-v)\in W$, giving $au\in W_t$.
+
+Suppose an affine $p$ is missing from $V_4$. Starting there, enlarge
+$W$ successively while keeping $p$ missing. For the next sample put
+$Z=L_i-b_i$. The products of two of the three factors $Z,Z-1,Z+1$
+span $1$, since
+\[
+       \tfrac12 Z(Z+1)+\tfrac12 Z(Z-1)-(Z-1)(Z+1)=1.
+\]
+Thus some pair $a,b'$ satisfies $ab'p\notin W$. Replace $W$ by
+$(W_a)_{b'}$. The membership equivalence shows that $p$ is still
+missing and that the remaining factor is now present, since the
+product of all three was in $W$. Every previous line remains present.
+
+After all samples, take a linear functional $\ell$ vanishing on the
+enlarged space with $\ell(p)\ne0$. For every row there is $c_i\in T$
+with
+\[
+                  \sum_j A_{ij}\ell(X_j)=(b_i+c_i)\ell(1).
+\]
+If $p=1$, then $\ell(1)\ne0$. For $p=X_j-x_j$, if $\ell(1)=0$
+then $\ell(X_j)\ne0$ and the vector of the $\ell(X_l)$ is a nonzero
+kernel vector, contrary to the no-collision hypothesis. Thus in either
+case $y_l=\ell(X_l)/\ell(1)$ defines a solution, since $-c_i\in T$.
+For $p=1$ this contradicts inconsistency. For a coordinate target it
+gives $y_j\ne x_j$, contradicting uniqueness.
+
+\subsection{Proof lists and probability}
+
+We use the compression argument also for the existence assertion in
+Section~\ref{sec:targets}. At cap $d$ put $Q=(d+1)(n+d+1)^d$.
+There are at most $Q$ monomials through degree $d$, by counting each
+degree separately. Choose a largest independent set of capped rows
+appearing together in a degree-$d$ proof list of length at most
+$(Q+2)$ times the set size. The empty set qualifies and the set size
+is at most $Q$. Its span contains all capped inputs, since otherwise
+one could append an input. Given a nonzero member of the span, one
+can display it using at most $Q+1$ additional lines of binary linear
+combinations. Appending one legal variable multiplication would
+therefore enlarge the independent set if the result were outside
+the span. This proves closure, so the span contains $V_d$. One last
+combination produces the desired nonzero target. The resulting size
+is at most $((Q+2)Q+Q+1)Q$. For $d=4$ we have $Q=5(n+5)^4$ and the
+bound is at most $625(n+5)^{12}$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:upper}]
+Choose a positive integer $k$ with $1/k\le\varepsilon$.
+Then $(k+1)H_3\le km$. The evaluation and collision tests fail with
+combined probability at most
+\[
+                 q^{H_3}(3/q)^m+(q^n-1)(5/q)^m .
+\]
+Fix a positive integer $a$. Eventually $2n^a\le q^n$ by $n^4\le q^H$ for fixed $H>8/\kappa$.
+Also $2(k+1)n\le m$, $q\ge3^{2(k+1)}$ and $q\ge25$.
+Hence $n+H_3\le m-m/(2(k+1))$ and $3^m\le q^{m/(2(k+1))}$.
+Thus the first
+term is at most $1/(2n^a)$. For the second use $5^m\le q^{m/2}$ and
+$4n\le m$. Off these two events any planted solution is unique and
+the preceding argument gives a separate proof for each asserted
+target. Every consistent right-hand side is planted by taking
+$e=b-Ax$ at a solution.
+\end{proof}
+
+\clearpage
+\section{Formalization}\label{sec:lean}
+
+The \href{\companion}{Lean companion} gives the probability statements
+as counts of bad matrices. The project pins Lean and Mathlib.
+The direct inputs are defined in \leanfile{extension/WideInputs.lean}{WideInputs.lean}
+and the proof rules in \leanfile{TernaryLWE.lean}{TernaryLWE.lean}.
+The bounded-error results are in the namespace
+\texttt{TernaryLWE.Extension.Wide}.
+\begin{itemize}
+\item In \leanfile{extension/WideBounds.lean}{WideBounds.lean}, \texttt{wide\_asymptotic} proves
+Theorem~\ref{thm:main}. Its superpolynomial size consequence is
+\texttt{wide\_no\_polynomial\_size}.
+\item In \leanfile{extension/WideIntervals.lean}{WideIntervals.lean}, \texttt{bounded\_errors} proves
+Corollary~\ref{cor:targets} and \texttt{fixed\_errors} specializes it
+to fixed radii.
+\item In \leanfile{extension/WideExample.lean}{WideExample.lean},
+\texttt{five\_error\_example} proves Corollary~\ref{cor:five}, including
+the sample law, the ceiling and floor estimates and the real exponential
+size bound.
+\end{itemize}
+In \leanfile{TernaryLWEUpper.lean}{TernaryLWEUpper.lean}, \texttt{TernaryLWE.asymptotic\_sandwich}
+combines the ternary lower and upper regimes.
+The formal upper hypothesis uses $1+1/k$ for a fixed positive integer
+$k$. Given $\varepsilon>0$, take $k$ with $1/k\le\varepsilon$.
+The declaration \texttt{TernaryLWE.degree\_four\_size} gives the explicit
+polynomial estimate in Theorem~\ref{thm:upper}.
+
+The following files give entry points to the proof. Each filename
+links to the corresponding source in the companion.
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\textbf{Argument} & \textbf{Lean source}\\[3pt]
+Filtered boundaries & \leanfile{TernaryLWESyzygy.lean}{TernaryLWESyzygy.lean}\\
+Reuse at a degree cap & \leanfile{TernaryLWEDegree.lean}{TernaryLWEDegree.lean}\\
+Division along one direction & \leanfile{TernaryLWEInternal.lean}{TernaryLWEInternal.lean}\\
+Finite differences & \leanfile{TernaryLWEMixed.lean}{TernaryLWEMixed.lean}\\
+Block projections & \leanfile{TernaryLWESections.lean}{TernaryLWESections.lean}\\
+Fixed-size subsets & \leanfile{TernaryLWESparse.lean}{TernaryLWESparse.lean}\\
+Dimension inequalities & \leanfile{TernaryLWEScales.lean}{TernaryLWEScales.lean}\\
+Determinant in each degree & \leanfile{TernaryLWEGradeGuard.lean}{TernaryLWEGradeGuard.lean}\\
+Perturbation and transfer & \leanfile{TernaryLWERandomRank.lean}{TernaryLWERandomRank.lean}\\
+Restriction of a proof & \leanfile{extension/WideScript.lean}{WideScript.lean}\\
+Counting supports & \leanfile{extension/WideMasks.lean}{WideMasks.lean}\\
+Existence of proofs & \leanfile{extension/WideTargets.lean}{WideTargets.lean}\\
+Five-error example & \leanfile{extension/WideExample.lean}{WideExample.lean}\\
+Degree-four witnesses & \leanfile{TernaryLWEFour.lean}{TernaryLWEFour.lean}\\
+Proof length and size & \leanfile{TernaryLWEShortScript.lean}{TernaryLWEShortScript.lean}
+\end{tabular}
+\end{center}
+
+From the companion's \texttt{lean} directory the checks are
+\begin{verbatim}
+lake exe cache get
+lake build
+lake env python3 -u extension/verify.py --wide
+\end{verbatim}
+The final command rebuilds the eleven bounded-error modules, audits
+47 declarations and replays the export with two kernel checkers.
+The three axioms are \texttt{propext}, \texttt{Classical.choice} and
+\texttt{Quot.sound}.
+
+\section{Conclusion}
+
+For the direct bounded-error equations, one coordinate can require
+superpolynomial expanded proof size even when the secret is unique and
+the proof can use equations of arbitrary degree. The proof uses two
+properties of the ternary equations. Their leading cubes have controlled
+relations in low degree, and their coordinate equations reduce every
+individual exponent to at most two. To use the second property we add the ternary coordinate equations
+after restriction. Lemma~\ref{lem:aug} ensures that the degree bound
+still applies to this stronger system.
+
+For ternary errors the main open question is whether polynomial-size
+proofs require cubic sample order. At $m=\floor{n^3/\log n}$ our cutoff
+grows more slowly than $\log n$. There is a limitation to a proof based
+only on the number and sizes of supports. For $16s\le n$, partition the
+coordinates into $\ceil{n/(8s)}$ blocks of size at most $8s$ and take
+all $s$-subsets within each block. This gives at most $n2^{8s}$ supports.
+A set avoiding them all has size at most
+\[
+           (s-1)\ceil{n/(8s)} < n/8+s\le 3n/16\le\floor{n/4}.
+\]
+Thus for $s=O(\log n)$ one can choose polynomially many supports so
+that at least one survives every restriction of the required size.
+The result appears as \texttt{mask\_obstruction\_log} in
+\leanfile{TernaryLWESampleGap.lean}{TernaryLWESampleGap.lean}.
+It concerns sets alone. Whether such a family can occur in a short
+proof of a coordinate equation remains open.
+
+For wider alphabets we have no matching upper sample bound. The lower
+bounds concern expanded polynomial calculus with the variables in
+\eqref{eq:inputs}. They give no running-time lower bound for arbitrary
+algorithms and do not cover general auxiliary variables, factored
+circuits or structured sample matrices. A full-support error law would
+require a separate argument justifying a bounded alphabet.
+
+\paragraph{Acknowledgment.}
+ChatGPT assisted extensively with the mathematical development, Lean
+formalization and writing under the author's direction.
+
+\clearpage
+\begin{thebibliography}{9}
+
+\bibitem{AG}
+S.~Arora and R.~Ge.
+\href{https://doi.org/10.1007/978-3-642-22006-7_34}{New algorithms for
+learning in presence of errors}. ICALP, 2011.
+
+\bibitem{BI}
+E.~Ben-Sasson and R.~Impagliazzo.
+\href{https://doi.org/10.1007/s00037-010-0293-1}{Random CNF's are hard
+for the polynomial calculus}. Computational Complexity 19, 501--519, 2010.
+
+\bibitem{CEI}
+M.~Clegg, J.~Edmonds and R.~Impagliazzo.
+\href{https://doi.org/10.1145/237814.237860}{Using the Gr\"obner basis
+algorithm to find proofs of unsatisfiability}. STOC, 1996.
+
+\bibitem{CMSU}
+M.~Cueto Noval, S.-P.~Merz, P.~St\"ahlin and A.~\"Unal.
+\href{https://doi.org/10.1007/978-3-031-91095-1_14}{On the soundness of
+algebraic attacks against code-based assumptions}. EUROCRYPT, 2025.
+
+\bibitem{IPS}
+R.~Impagliazzo, P.~Pudl\'ak and J.~Sgall.
+\href{https://doi.org/10.1007/s000370050024}{Lower bounds for the
+polynomial calculus and the Gr\"obner basis algorithm}.
+Computational Complexity 8, 127--144, 1999.
+
+\bibitem{LY}
+M.~Lu and J.~Yang.
+\href{https://doi.org/10.1007/978-3-031-68388-6_7}{Memory-sample lower
+bounds for LWE}. CRYPTO, 2024.
+
+\bibitem{MN}
+M.~Mik\v{s}a and J.~Nordstr\"om.
+\href{https://arxiv.org/abs/1505.01358}{A generalized method for proving
+polynomial calculus degree lower bounds}. CCC, 2015.
+
+\bibitem{Sal}
+F.~Salizzoni.
+\href{https://arxiv.org/abs/2304.13485}{An upper bound for the solving
+degree in terms of the degree of regularity}. arXiv:2304.13485, 2023.
+
+\bibitem{Steiner}
+M.~J.~Steiner.
+\href{https://doi.org/10.1007/978-3-031-58734-4_13}{The complexity of
+algebraic algorithms for LWE}. EUROCRYPT, 2024.
+
+\end{thebibliography}
+\end{document}

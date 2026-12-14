@@ -1,0 +1,123 @@
+\documentclass[12pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[hmargin=1in,vmargin=0.9in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Pj}{\mathbb P}
+\newcommand{\cO}{\mathcal O}
+\newcommand{\NF}{\operatorname{NF}}
+
+\title{Coefficient injectivity for Semaev systems via cohomology}
+\author{Tux Pacific\\\href{mailto:tux@entropy.xyz}{\texttt{tux@entropy.xyz}}}
+\date{}
+\hypersetup{pdftitle={Coefficient injectivity for Semaev systems via cohomology},pdfauthor={Tux Pacific}}
+\begin{document}
+\maketitle
+\begin{center}
+  \textbf{Predominantly AI-generated work}
+\end{center}
+\noindent
+This note reproduces the argument of Section~4 of \emph{The last-fall degree of Semaev systems on random shared grids}. We include the notation from Section~2 and fix the grid and target throughout. The test is deterministic. The application to capped derivations and the probability estimates are in Sections~5 and~6 of the paper.
+
+\paragraph{Setting.}
+Let $p>3$ be prime and let $E/\F_p$ be a smooth elliptic curve given by a short Weierstrass equation. Assume $\#E(\F_p)$ is odd and prime. Put $d=2^{r-1}$ and $N=rd$. Fix any $N$-element subset $B\subset\F_p$ and any finite target $t\in\F_p$. Set
+\[
+  g(U)=\prod_{b\in B}(U-b),\qquad S(X)=S_{r+1}(X_1,\ldots,X_r,t),\qquad
+  \mathcal F=\{S,g(X_1),\ldots,g(X_r)\}.
+\]
+The summation polynomial $S$ vanishes at a finite tuple of abscissas precisely when there are lifts to $E$ over the algebraic closure whose signed sum has abscissa $t$ \cite{semaev}.
+
+\paragraph{The coefficient map.}
+
+We reduce injectivity to cohomology vanishing on signed-sum divisors, with \eqref{eq:ineq} expressing positivity of the coefficient of the product polarization.
+
+For $j\ge4$, use the resultant recursion with $X$ in the ternary factor,
+\[
+ S_j(X,Y,\underline Z)
+   =\operatorname{Res}_U\!\bigl(S_3(X,Y,U),S_{j-1}(\underline Z,U)\bigr),
+\]
+where $\underline Z$ has $j-2$ entries. The two degrees in $U$ are $2$ and $e_j=2^{j-3}$. The resultant is homogeneous of degree $e_j$ in the coefficients of the first factor. Those coefficients have degree at most $2$ in $X$, so the coefficient of $X^{2e_j}$ is obtained by taking the $X^2$ coefficient in every factor from that coefficient group. This gives
+\[
+ [X^{2e_j}]S_j
+   =\operatorname{Res}_U\!\bigl((Y-U)^2,S_{j-1}(\underline Z,U)\bigr)
+   =S_{j-1}(\underline Z,Y)^2.
+\]
+Here $[X^2]S_3(X,Y,U)=(Y-U)^2$, and the last equality evaluates the second polynomial at the double root of the monic first factor. The recursion holds before specialization at the finite target. The degree bound also holds in the target variable by symmetry. Each successive top-coefficient operation squares the lower-arity polynomial, with the existing power carried along. Iterating to $S_3(X,Y,t)$, whose $X^2Y^2$ coefficient is $1$, proves that $S$ has individual input degree $d$, coefficient $1$ at $\prod_i X_i^d$, and total input degree $N$. A leading face with at least two inputs left is a positive power of the lower-arity summation polynomial and still has coefficient $1$ at the product of the degree-$d$ monomials on its remaining axes.
+
+Keep $k\ge1$ variables for testing and $m\ge1$ further variables as polynomial parameters. Let $F$ be the leading face of $S$ on the $k+m$ remaining variables, as above. Reduce on the first $k$ axes only. For an integer $0\le H<N-d$, the input coefficients on each tested axis are supported in $[H,N-1]$. Test the output coefficients in $[H+d,N-1]$ on every one of the $k$ axes, retaining the entire polynomial in the other variables. Set $w=N-H-d$.
+
+\begin{lemma}\label{lem:test}
+On inputs of individual degree at most $b$ in the remaining $m$ variables, the coefficient test is injective if
+\begin{equation}\label{eq:ineq}
+  k(b+d)<m(w+1).
+\end{equation}
+This holds for every distinct grid and every finite target.
+\end{lemma}
+
+\begin{proof}
+On a tested axis let $\tau(f)$ be the coefficient of $X^{N-1}$ in its univariate grid remainder. For the interval $[H',N-1]$, pair a remainder $f$ with $X^j$ by $\tau(fX^j)$ for $0\le j\le N-H'-1$. A monomial below $H'$ gives zero because its product has degree below $N-1$. On the interval the pairing matrix is antitriangular with ones on the antidiagonal, where the two exponents sum to $N-1$. The pairing identifies coefficients in $[H',N-1]$ with the dual of the polynomials of degree at most $N-H'-1$. Homogenizing the test polynomials on $\Pj^1$, the input interval $[H,N-1]$ therefore gives $H^0(\Pj^1,\cO(w+d-1))^\vee$, and the output interval $[H+d,N-1]$ gives $H^0(\Pj^1,\cO(w-1))^\vee$.
+
+Tensor the pairings over the $k$ tested axes and extend them linearly over the exterior polynomial ring. Write $\rho$ for reduction on those axes and $[f]$ for the class of $f$ in their grid algebra with exterior coefficients. For each test polynomial $h$ of individual tested degree at most $w-1$,
+\[
+  \bigl\langle \rho(Fq),h\bigr\rangle
+  =(\tau_1\otimes\cdots\otimes\tau_k)\bigl([Fq][h]\bigr)
+  =(\tau_1\otimes\cdots\otimes\tau_k)\bigl([q][Fh]\bigr)
+  =\bigl\langle q,Fh\bigr\rangle .
+\]
+The individual tested degrees of $Fh$ are at most $w+d-1$. Thus on each tested factor a term of $F$ acts by the dual of multiplication between the indicated spaces of test polynomials. On the exterior factors it acts by ordinary multiplication, from individual degree at most $b$ to individual degree at most $b+d$.
+
+Work over an algebraic closure. Let $X=(\Pj^1)^{k+m}$ and let $Z$ be the zero divisor of the multihomogenization $F^{\mathrm h}$ of degree $d$ on each factor. In line-bundle notation write the repeated angular degree first and the repeated exterior degree second. Set $A=w+1$ and $B'=b+d$. The divisor sequence is
+\[
+  0\longrightarrow \cO_X(-A-d,b)
+    \xrightarrow{\ \cdot F^{\mathrm h}\ } \cO_X(-A,B')
+    \longrightarrow \cO_Z(-A,B')\longrightarrow 0.
+\]
+The first two terms have cohomology concentrated in degree $k$ by the projective-line formula and K\"unneth. On a tested factor Serre duality identifies $H^1(\cO(-A-d))$ and $H^1(\cO(-A))$ with the duals of $H^0(\cO(w+d-1))$ and $H^0(\cO(w-1))$, respectively, using $\omega_{\Pj^1}=\cO(-2)$. Naturality makes the map on $H^1$ dual to multiplication on $H^0$ in the opposite direction. The exterior factors use $H^0$ and ordinary multiplication by the homogenized exterior monomials. Applying these identifications to each monomial of $F$ and summing gives the grid-pairing identity above. The long exact sequence identifies the kernel with $H^{k-1}(Z,\cO_Z(-A,B'))$ \cite{stacks}.
+
+Pull back by the product abscissa map $E^{k+m}\to X$. It is finite flat of degree $2^{k+m}$, so normalized trace splits the unit map after base change to $Z$. By finiteness and the projection formula, it suffices to show the cohomology vanishes on the pulled-back divisor $Z'$. If $Q$ is a lift of $t$, the support of $Z'$ consists of the divisors
+\[
+  D_{\varepsilon}=\left\{(P_i)\in E^{k+m}\ \middle|\ \sum_i\varepsilon_i P_i=Q\right\},
+  \qquad \varepsilon_i\in\{1,-1\}.
+\]
+On the finite locus this follows from the signed-sum condition \cite[Proposition~2.1]{kosters-yeo}. Each $D_\varepsilon$ is a translate of the kernel of a signed sum and is isomorphic to $E^{k+m-1}$. Its coordinate projections are surjective, so it meets the finite locus densely. On the infinity hyperplane of axis $i$, restriction of the homogenized equation retains precisely the coefficient $[X_i^d]F$, homogenized in the other axes and multiplied by the $d$-th power of the nonvanishing numerator coordinate on axis $i$. That coefficient is nonzero since it contains the product of the degree-$d$ monomials on the other axes with coefficient $1$. Thus $Z$ contains no infinity hyperplane. The pulled-back equation is a nonzero Cartier equation on the smooth product, so each component of $Z'$ has codimension one. A component lying over an infinity hyperplane would map onto it, since the abscissa map is finite and preserves the dimension of its image. This would force $Z$ to contain that hyperplane. The finite-locus description therefore accounts for every component of $Z'$. A component can occur with multiplicity, and each is nef since its line bundle is the pullback of a point divisor on $E$.
+
+On the smooth ambient product, $Z'$ is the sum of its prime divisors with their multiplicities. Add these components one at a time, repeating them according to multiplicity. When a component $D$ is added to a divisor $Z_0$, the kernel of $\cO_{Z_0+D}\to\cO_{Z_0}$ is $\cO_D(-Z_0)$. Hence it suffices to prove vanishing on each component $D$ for the restricted line bundle twisted by $-Z_0$.
+
+Translate and change coordinate signs to write $D$ as
+\[
+  \sum_{i=1}^k P_i+\sum_{j=1}^m Q_j=O.
+\]
+These operations preserve the numerical classes of the coordinate line bundles used below. The map $\pi\colon D\to E^{m-1}$ sending $(P,Q)$ to $(Q_j-Q_m)_{j<m}$ has a section. Given $(W_j)_{j<m}$, set $Q_j=W_j$, $Q_m=O$, $P_1=-\sum_{j<m}W_j$, and the remaining $P_i=O$. Its kernel $V$ has all exterior coordinates equal, and solving the signed-sum equation for $P_1$ identifies $V$ with $E^k$. Thus $D$ is a product over the base $E^{m-1}$ and every fibre is a translate of $V$.
+
+The map $E^k\to V$ with coordinates
+\[
+  ([m]U_1,\ldots,[m]U_k,-\Sigma U,-\Sigma U,\ldots,-\Sigma U),
+  \qquad \Sigma U=\sum_{i=1}^k U_i,
+\]
+is finite and surjective, since it is proper with finite fibres and $V$ is irreducible of dimension $k$. Finiteness of the fibres follows by projecting to the first $k$ factors, where the map is coordinatewise multiplication by $m$. There are $m$ identical exterior coordinates. Write $L_0=\cO_E(O)$ and $P=\sum_i\operatorname{pr}_i^*L_0$ in additive notation for numerical classes on $E^k$. The abscissa map pulls $\cO_{\Pj^1}(1)$ back to $\cO_E(2O)$, and $[m]^*L_0$ has class $m^2 L_0$. The inverse of the untwisted restricted bundle therefore pulls back to
+\[
+  2m^2 A P - 2mB'\Sigma^*L_0
+  =2m(mA-kB')P+2mB'\sum_{i<j}(\operatorname{pr}_i-\operatorname{pr}_j)^*L_0.
+\]
+The equality is the theorem of the cube for the symmetric line bundle $L_0$. The first coefficient is positive by \eqref{eq:ineq}. The product polarization $P$ is ample and the remaining summands are nef. The twist by $-Z_0$ adds nef classes to the inverse. Thus the bundle is anti-ample on every fibre of $\pi$, since ampleness is invariant under numerical equivalence and descends under finite surjective pullback \cite[Tag~0B5V]{stacks}.
+
+Let $\mathcal L$ denote the twisted line bundle on $D$. Its cohomology on a fibre is concentrated in degree $k$. Vanishing below $k$ follows by Serre duality, using the trivial canonical bundle of the abelian fibre and Mumford's vanishing theorem for its ample inverse \cite[Theorem~2.2.2]{abelian}. Vanishing above $k$ follows from the fibre dimension. The projection $\pi$ is proper and flat, and $\mathcal L$ is flat over the base. Hence $R\pi_*\mathcal L$ is perfect, with derived fibres given by this fibre cohomology. It is therefore concentrated in degree $k$ \cite[Tags~07VK and~0BDK]{stacks}. Leray gives $H^{k-1}(D,\mathcal L)=0$. The component filtration and split pullback give the vanishing on $Z$ and prove injectivity. The linear-map assertion descends to the original field.
+\end{proof}
+
+\paragraph{Acknowledgment.}
+This result was found with assistance from ChatGPT 6.2 Sol on Ultra.
+We used generative AI to develop proofs, construct and check the finite example, produce the Lean formalization, and draft and review the manuscript.
+
+
+\begin{thebibliography}{9}
+\bibitem{semaev} I. Semaev. \emph{Summation polynomials and the discrete logarithm problem on elliptic curves}. Cryptology ePrint Archive, Report 2004/031, 2004. \url{https://eprint.iacr.org/2004/031}.
+\bibitem{kosters-yeo} M. Kosters and S. L. Yeo. Notes on summation polynomials. arXiv:1503.08001, 2015. \url{https://arxiv.org/abs/1503.08001}.
+\bibitem{abelian} A. Genestier and B. C. Ng\^o. \emph{Lectures on Shimura Varieties}, Section 2. \url{https://www.math.uchicago.edu/~ngo/Shimura.pdf}.
+\bibitem{stacks} The Stacks Project Authors. \emph{The Stacks Project}. Tags \href{https://stacks.math.columbia.edu/tag/01XS}{01XS}, \href{https://stacks.math.columbia.edu/tag/0BEC}{0BEC}, \href{https://stacks.math.columbia.edu/tag/0B5V}{0B5V}, \href{https://stacks.math.columbia.edu/tag/07VK}{07VK}, and \href{https://stacks.math.columbia.edu/tag/0BDK}{0BDK}.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,88 @@
+name = "ternaryLWE"
+defaultTargets = ["TernaryLWE", "BoundedErrorLWE"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "31ce06eaadf4a200c0e1407c5f10953cf606b8f8"
+
+[[lean_lib]]
+name = "TernaryLWE"
+roots = [
+  "LinearCheckAtInfinity",
+  "LWEImports",
+  "SemaevCapped",
+  "SemaevGridReduction",
+  "SemaevLastFall",
+  "TernaryLWE",
+  "TernaryLWEAllGrades",
+  "TernaryLWEAsymptotic",
+  "TernaryLWEBasis",
+  "TernaryLWEBlocks",
+  "TernaryLWEBooleanTransfer",
+  "TernaryLWECappedDegree",
+  "TernaryLWEChange",
+  "TernaryLWEConsequences",
+  "TernaryLWECounting",
+  "TernaryLWECubicFamily",
+  "TernaryLWECubicSpan",
+  "TernaryLWEDegree",
+  "TernaryLWEDense",
+  "TernaryLWEDeterminant",
+  "TernaryLWEDifference",
+  "TernaryLWEDivision",
+  "TernaryLWEExtGrid",
+  "TernaryLWEFilteredClosure",
+  "TernaryLWEFiltration",
+  "TernaryLWEFinite",
+  "TernaryLWEFour",
+  "TernaryLWEFourCount",
+  "TernaryLWEGradeGuard",
+  "TernaryLWEGrowing",
+  "TernaryLWEInternal",
+  "TernaryLWEMain",
+  "TernaryLWEMasks",
+  "TernaryLWEMixed",
+  "TernaryLWEOddRecovery",
+  "TernaryLWEPadding",
+  "TernaryLWEParameters",
+  "TernaryLWEPerturb",
+  "TernaryLWEPolynomialFamily",
+  "TernaryLWEProofSize",
+  "TernaryLWEPull",
+  "TernaryLWERHSReductions",
+  "TernaryLWERandomRank",
+  "TernaryLWERestriction",
+  "TernaryLWERoots",
+  "TernaryLWESampleGap",
+  "TernaryLWESampling",
+  "TernaryLWEScalars",
+  "TernaryLWEScales",
+  "TernaryLWESections",
+  "TernaryLWEShortScript",
+  "TernaryLWESizeTransfer",
+  "TernaryLWESolutions",
+  "TernaryLWESparse",
+  "TernaryLWESupport",
+  "TernaryLWESweep",
+  "TernaryLWESyzygy",
+  "TernaryLWEUpper",
+  "TernaryLWEWitness",
+]
+
+[[lean_lib]]
+name = "BoundedErrorLWE"
+srcDir = "extension"
+roots = [
+  "WideBounds",
+  "WideExample",
+  "WideCollision",
+  "WideInputs",
+  "WideIntervals",
+  "WideLaw",
+  "WideMasks",
+  "WideReplay",
+  "WideScript",
+  "WideSupport",
+  "WideTargets",
+]
